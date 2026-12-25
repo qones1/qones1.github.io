@@ -118,8 +118,9 @@ html, body {
     background: rgba(14, 14, 18, 0.88);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    box-shadow: 0 0 24px rgba(0, 0, 0, 0.7), 0 0 12px rgba(255, 255, 255, 0.1);
+    border: none;
+    box-shadow: 0 0 28px rgba(0, 0, 0, 0.7);
+    filter: blur(8px);
     color: #ffffff;
     padding: 9px 20px;
     border-radius: 999px;
@@ -130,11 +131,12 @@ html, body {
     pointer-events: none;
     z-index: 100;
     opacity: 0;
-    transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 0.32s ease, filter 0.32s ease, transform 0.55s var(--spring);
     text-shadow: 0 0 10px rgba(255, 255, 255, 0.38);
     white-space: nowrap;
 }
 .toast.show {
+    filter: blur(0);
     opacity: 1;
     transform: translate3d(-50%, 0, 0) scale(1);
 }
@@ -188,31 +190,81 @@ html, body {
     will-change: transform, opacity, filter;
 }
 
+.hero-echo {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    pointer-events: none;
+    color: #ffffff;
+    text-shadow: 0 0 18px rgba(255, 255, 255, 0.18), 0 0 8px rgba(var(--tint), 0.14);
+    opacity: 0;
+    transform-origin: center center;
+    transform: perspective(380px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+    will-change: transform, opacity;
+}
+.hero-echo.e-in-top { --dir: -1; --dist: 0.78em; --sc: 0.91; --op: 0.14; --tilt: 24deg; }
+.hero-echo.e-out-top { --dir: -1; --dist: 1.50em; --sc: 0.79; --op: 0.065; --tilt: 45deg; }
+.hero-echo.e-in-bot { --dir: 1; --dist: 0.78em; --sc: 0.91; --op: 0.14; --tilt: 24deg; }
+.hero-echo.e-out-bot { --dir: 1; --dist: 1.50em; --sc: 0.79; --op: 0.065; --tilt: 45deg; }
+.hero-text.pulsing .hero-echo {
+    animation: heroEcho 2.6s cubic-bezier(0.37, 0, 0.63, 1) both;
+}
+@keyframes heroEcho {
+    0% {
+        opacity: 0;
+        transform: perspective(380px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    34% {
+        opacity: var(--op);
+        transform: perspective(380px) translate3d(0, calc(var(--dir) * var(--dist) * 0.62), 0) rotateX(calc(var(--dir) * var(--tilt) * 0.62)) scale(calc(1 - (1 - var(--sc)) * 0.62));
+        animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+    }
+    68% {
+        opacity: calc(var(--op) * 0.68);
+        transform: perspective(380px) translate3d(0, calc(var(--dir) * var(--dist) * 0.94), 0) rotateX(calc(var(--dir) * var(--tilt) * 0.92)) scale(calc(1 - (1 - var(--sc)) * 0.94));
+        animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    100% {
+        opacity: 0;
+        transform: perspective(380px) translate3d(0, calc(var(--dir) * var(--dist) * 1.14), 0) rotateX(calc(var(--dir) * var(--tilt) * 1.08)) scale(calc(var(--sc) * 0.95));
+    }
+}
+
+.hero-arrow-spacer {
+    margin-top: clamp(95px, 20vh, 170px);
+    height: clamp(24px, 6vw, 34px);
+    width: 1px;
+    pointer-events: none;
+    visibility: hidden;
+}
+
+.nav-arrow-wrap {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translate3d(-50%, 50vh, 0);
+    opacity: 0;
+    filter: blur(7px);
+    pointer-events: none;
+    z-index: 12;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    will-change: transform, opacity, filter;
+}
+
 .arrow {
     font-size: clamp(20px, 5vw, 28px);
     font-weight: 400;
-    color: rgba(255, 255, 255, 0.42);
-    animation: bounce 2.5s infinite ease-in-out;
+    color: rgba(255, 255, 255, 0.44);
     text-shadow: 0 0 8px rgba(255, 255, 255, 0.14);
     pointer-events: none;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
     will-change: transform, opacity;
     display: block;
-}
-@keyframes bounce {
-    0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.22; }
-    50% { transform: translate3d(0, 12px, 0); opacity: 0.55; }
-}
-
-.arrow-down {
-    margin-top: clamp(95px, 20vh, 170px);
-    opacity: 0;
-    filter: blur(7px);
-    transform: translate3d(0, 26px, 0) scale3d(1, 1, 1);
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
-    will-change: transform, opacity, filter;
+    line-height: 1;
 }
 
 .second {
@@ -255,11 +307,7 @@ html, body {
     left: 0;
     width: 50%;
     height: 100%;
-    border-radius: 7px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    box-shadow: 0 0 10px rgba(255, 255, 255, 0.08);
-    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.55s var(--spring);
     pointer-events: none;
 }
 
@@ -290,15 +338,6 @@ html, body {
     text-shadow: 0 0 8px rgba(255, 255, 255, 0.46);
 }
 
-#linksContent {
-    transition: opacity 0.18s ease, filter 0.18s ease, transform 0.18s ease;
-}
-#linksContent.switching {
-    opacity: 0;
-    filter: blur(4px);
-    transform: scale(0.985);
-}
-
 .divider {
     font-size: 11px;
     font-weight: 700;
@@ -309,7 +348,6 @@ html, body {
     margin: 30px 0 10px 0;
     text-align: left;
     pointer-events: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.11);
     padding-bottom: 6px;
     text-shadow:
         0 0 8px rgba(220, 228, 242, 0.30),
@@ -354,8 +392,7 @@ html, body {
     white-space: nowrap;
     flex-shrink: 0;
     pointer-events: auto;
-    transition: color 0.25s ease, text-shadow 0.25s ease, border-color 0.25s ease;
-    border-bottom: 1px solid rgba(210, 220, 235, 0.24);
+    transition: color 0.25s ease, text-shadow 0.25s ease;
     padding-bottom: 2px;
     text-shadow:
         0 0 8px rgba(255, 255, 255, 0.34),
@@ -364,33 +401,145 @@ html, body {
 
 .links-block a:hover {
     color: #ffffff;
-    border-bottom-color: rgba(225, 235, 250, 0.65);
     text-shadow:
         0 0 10px rgba(255, 255, 255, 0.56),
         0 0 20px rgba(255, 255, 255, 0.30);
 }
 
 .bottom-text {
+    --bt-ls: clamp(2px, 1vw, 4.5px);
     position: fixed;
     bottom: clamp(18px, 3vh, 36px);
     left: 50%;
-    transform: translate3d(-50%, 0, 0);
-    opacity: 0.40;
+    transform: translate3d(-50%, 16px, 0);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    column-gap: clamp(8px, 1.8vw, 14px);
+    opacity: 0;
+    filter: blur(5px);
     font-size: clamp(8px, 2vw, 10px);
     font-weight: 500;
-    letter-spacing: clamp(2px, 1vw, 4.5px);
+    letter-spacing: var(--bt-ls);
     color: rgba(200, 210, 225, 0.40);
     text-shadow: 0 0 7px rgba(200, 210, 225, 0.14);
     text-transform: uppercase;
     pointer-events: none;
     z-index: 12;
     white-space: nowrap;
-    will-change: transform, opacity;
+    will-change: transform, opacity, filter;
+}
+.bottom-text .bt-left,
+.bottom-text .bt-center,
+.bottom-text .bt-right {
+    position: relative;
+}
+.bottom-text .bt-left {
+    justify-self: end;
+    text-align: right;
+}
+.bottom-text .bt-center {
+    justify-self: center;
+    text-align: center;
+    padding-left: var(--bt-ls);
+}
+.bottom-text .bt-right {
+    justify-self: start;
+    text-align: left;
 }
 
 .container::-webkit-scrollbar { display: none; }
 .container { -ms-overflow-style: none; scrollbar-width: none; }
+
+:root {
+    --tint: 214, 190, 255;
+    --spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@supports (animation-timing-function: linear(0, 1)) {
+    :root { --spring: linear(0, 0.12 6%, 0.42 13%, 0.74 21%, 0.96 30%, 1.05 40%, 1.045 48%, 1.01 62%, 0.996 76%, 1); }
+}
+html, body, .container, .section { height: 100dvh; }
+
+.divider, .links-block a, .toast { isolation: isolate; }
+.divider, .links-block a { position: relative; }
+.divider::after, .links-block a::after, .lang-glider::after, .toast::before, .toast::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    height: 9px;
+    background:
+        linear-gradient(90deg, transparent, rgba(255,255,255,0.55) 28%, rgba(var(--tint),0.6) 68%, transparent) center / 100% 1px no-repeat;
+    filter: blur(0.6px);
+}
+.divider::after { left: -6%; right: -6%; bottom: -5px; opacity: 0.45; }
+.links-block a::after {
+    left: -6px; right: -6px; bottom: -5px;
+    opacity: 0.4;
+    transition: opacity 0.3s ease;
+}
+.links-block a:hover::after, .links-block a:focus-visible::after, .links-block a:active::after { opacity: 1; }
+.lang-glider::after { left: 2px; right: 2px; bottom: -4px; }
+.lang-glider.moving::after { animation: stretch 0.55s var(--spring); }
+@keyframes stretch { 35% { transform: scaleX(1.7); opacity: 0.7; } }
+.toast::before, .toast::after { left: 12%; right: 12%; }
+.toast::before { top: -4px; }
+.toast::after { bottom: -4px; opacity: 0.45; }
+
+#linksContent .divider, #linksContent .link-label {
+    transition: opacity 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+}
+#linksContent.switching .divider, #linksContent.switching .link-label {
+    opacity: 0;
+    transition-duration: 0.24s;
+}
+#linksContent.enter .divider, #linksContent.enter .link-label {
+    animation: wipe 0.6s cubic-bezier(0.65, 0, 0.25, 1) both;
+    animation-delay: calc(var(--i) * 35ms);
+}
+@keyframes wipe {
+    from { clip-path: inset(-12px 108% -12px -8%); }
+    to { clip-path: inset(-12px -8% -12px -8%); }
+}
+.links-block a:focus-visible, .lang-btn:focus-visible {
+    outline: none;
+    filter: brightness(1.3);
+    text-shadow: 0 0 12px #fff;
+}
+.lang-btn:focus-visible { text-decoration: underline; text-underline-offset: 5px; }
+
+.no-gl, .no-gl body { overflow: auto; height: auto; }
+.no-gl #fadeOverlay { display: none; }
+.no-gl .container { height: auto; overflow: visible; }
+.no-gl .hero-text, .no-gl .nav-arrow-wrap, .no-gl .links-block { opacity: 1; filter: none; }
+.no-gl .bottom-text { opacity: 0.40; filter: none; transform: translate3d(-50%, 0, 0); }
+.no-gl .hero-text { transform: none; }
+.no-gl .nav-arrow-wrap { position: static; margin: 24px auto; transform: none; }
+
+html, body { overscroll-behavior: none; touch-action: none; }
+.container { overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.section { will-change: transform; }
+.no-gl, .no-gl body { touch-action: auto; }
+
+#linksContent a {
+    transition: color 0.25s ease, text-shadow 0.25s ease, filter 0.24s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+}
+#linksContent.switching a { filter: blur(3px) brightness(1.06); opacity: 0.38; }
+#linksContent.enter a {
+    animation: refocus 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i) * 26ms);
+}
+@keyframes refocus {
+    0% { filter: blur(3px) brightness(1.06); opacity: 0.38; }
+    100% { filter: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #linksContent.enter a { animation: none; }
+    .arrow, .hero-text.pulsing .hero-echo, .lang-glider::after, #linksContent.enter .divider, #linksContent.enter .link-label { animation: none !important; }
+    .lang-glider, .toast, .links-block a::after { transition-duration: 0.01s !important; }
+}
 </style>
+<script>window.isNewYear = [11, 0].includes(new Date().getMonth());</script>
 </head>
 <body>
 
@@ -401,10 +550,8 @@ html, body {
 
 <div class="container" id="scroller">
     <section class="section hero" id="slide1">
-        <div class="hero-text" id="heroText">hzzz</div>
-        <div class="arrow-down" id="heroArrowWrap">
-            <span class="arrow" id="heroArrow">↓</span>
-        </div>
+        <div class="hero-text" id="heroText">hzzz<span class="hero-echo e-out-top" aria-hidden="true">hzzz</span><span class="hero-echo e-in-top" aria-hidden="true">hzzz</span><span class="hero-echo e-in-bot" aria-hidden="true">hzzz</span><span class="hero-echo e-out-bot" aria-hidden="true">hzzz</span></div>
+        <div class="hero-arrow-spacer" id="heroArrowSpacer"></div>
     </section>
 
     <section class="section second" id="slide2">
@@ -421,7 +568,8 @@ html, body {
     </section>
 </div>
 
-<div class="bottom-text" id="bottomText">okak | hzzz.fun | 2026</div>
+<div class="nav-arrow-wrap" id="navArrowWrap"><span class="arrow" id="navArrow">↓</span></div>
+<div class="bottom-text" id="bottomText"><span class="bt-left">paycheck |</span><span class="bt-center">hzzz.fun</span><span class="bt-right">| 2027</span></div>
 
 <script>
 const SITE_DATA = [
@@ -449,6 +597,10 @@ const SITE_DATA = [
 
 function detectInitialLang() {
     try {
+        const saved = localStorage.getItem('hzzz_lang');
+        if (saved === 'ru' || saved === 'en') return saved;
+    } catch (e) {}
+    try {
         const langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || navigator.userLanguage || ''];
         for (let i = 0; i < langs.length; i++) {
             const code = String(langs[i] || '').toLowerCase();
@@ -466,6 +618,8 @@ const linksContentEl = document.getElementById('linksContent');
 const linksText = document.getElementById('linksText');
 const toastEl = document.getElementById('toast');
 let toastTimer = null;
+let switchTimer = null;
+let enterTimer = null;
 
 let baseBlockWidth = 448;
 let baseBlockHeight = 340;
@@ -523,7 +677,7 @@ function bindLinkFlash() {
                 copyToClipboard(copyData).then(() => {
                     showToast(currentLang === 'ru' ? 'СКОПИРОВАН' : 'COPIED');
                 }).catch(() => {
-                    showToast(currentLang === 'ru' ? 'СКОПИРОВАН' : 'COPIED');
+                    showToast(currentLang === 'ru' ? 'НЕ СКОПИРОВАНО' : 'COPY FAILED');
                 });
             }
         });
@@ -532,19 +686,20 @@ function bindLinkFlash() {
 
 function renderLinks(lang) {
     let html = '';
+    let n = 0;
     for (let i = 0; i < SITE_DATA.length; i++) {
         const block = SITE_DATA[i];
         const catTitle = block.category[lang] || block.category.en;
-        html += `<div class="divider">${catTitle}</div>`;
+        html += `<div class="divider" style="--i:${n++}">${catTitle}</div>`;
         for (let j = 0; j < block.items.length; j++) {
             const item = block.items[j];
             const label = item[lang] || item.en;
             if (item.isCopy) {
                 const copyData = item.copyText || item.text;
-                html += `<div class="link-row"><span class="link-label">${label}</span><a href="javascript:void(0)" data-copy="${copyData}">${item.text}</a></div>`;
+                html += `<div class="link-row" style="--i:${n++}"><span class="link-label">${label}</span><a href="javascript:void(0)" data-copy="${copyData}">${item.text}</a></div>`;
             } else {
                 const targetAttr = item.external ? ' target="_blank" rel="noopener"' : '';
-                html += `<div class="link-row"><span class="link-label">${label}</span><a href="${item.url}"${targetAttr}>${item.text}</a></div>`;
+                html += `<div class="link-row" style="--i:${n++}"><span class="link-label">${label}</span><a href="${item.url}"${targetAttr}>${item.text}</a></div>`;
             }
         }
     }
@@ -623,13 +778,24 @@ function updateLangUI(lang, animate) {
         return;
     }
 
+    const glider = langSwitchEl.querySelector('.lang-glider');
+    glider.classList.remove('moving');
+    void glider.offsetWidth;
+    glider.classList.add('moving');
+    try { localStorage.setItem('hzzz_lang', currentLang); } catch (e) {}
+
+    clearTimeout(switchTimer);
+    clearTimeout(enterTimer);
+    linksContentEl.classList.remove('enter');
     linksContentEl.classList.add('switching');
-    setTimeout(() => {
+    switchTimer = setTimeout(() => {
         renderLinks(currentLang);
         requestAnimationFrame(() => {
             linksContentEl.classList.remove('switching');
+            linksContentEl.classList.add('enter');
+            enterTimer = setTimeout(() => linksContentEl.classList.remove('enter'), 860);
         });
-    }, 170);
+    }, 240);
 }
 
 langSwitchEl.querySelectorAll('.lang-btn').forEach(btn => {
@@ -659,20 +825,28 @@ const gl = canvas.getContext('webgl2', {
     powerPreference: 'high-performance'
 });
 if (!gl) {
-    document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;color:#fff;font-family:sans-serif;">WebGL2 not supported</div>';
+    document.documentElement.classList.add('no-gl');
+    canvas.style.display = 'none';
+    const fit = () => { updateAdaptiveScale(); linksText.style.transform = `scale(${linksFitScale})`; };
+    window.addEventListener('resize', fit);
+    fit();
     throw new Error('WebGL2 not supported');
 }
 
 const quadVerts = new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]);
+function initQuad() {
 const quadBuf = gl.createBuffer();
 gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
 gl.bufferData(gl.ARRAY_BUFFER, quadVerts, gl.STATIC_DRAW);
 
-const quadVAO = gl.createVertexArray();
+quadVAO = gl.createVertexArray();
 gl.bindVertexArray(quadVAO);
 gl.enableVertexAttribArray(0);
 gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 gl.bindVertexArray(null);
+}
+let quadVAO;
+initQuad();
 
 function compile(type, src) {
     const s = gl.createShader(type);
@@ -688,6 +862,7 @@ function program(vs, fs) {
     gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
     gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
     gl.linkProgram(p);
+    gl.getAttachedShaders(p).forEach(sh => gl.deleteShader(sh));
     return p;
 }
 
@@ -976,28 +1151,30 @@ void main(){
             float polarA = atan(lensUV.y, lensUV.x);
             float scratch1 = noise(vec2(polarR * 38.0, polarA * 3.5 + 1.7));
             float scratch2 = noise(vec2(polarR * 72.0 - 4.2, polarA * 1.8));
-            fineScratches = smoothstep(0.76, 0.96, scratch1 * scratch2) * smoothstep(0.25, 0.95, polarR);
+            fineScratches = smoothstep(0.76, 0.96, scratch1 * scratch2) * smoothstep(0.25, 0.95, polarR) * ${window.isNewYear ? '0.18' : '1.0'};
         }
 
         vec2 dustGrid = lensUV * 18.0 + vec2(sin(u_time * 0.18), cos(u_time * 0.15)) * 0.35;
         vec2 dustId = floor(dustGrid);
         vec2 dustF = fract(dustGrid) - 0.5;
         float dSeed = hash(dustId);
+        float dustNyFade = mix(1.0, 0.10 + 0.15 * hash(dustId + 9.4), ${window.isNewYear ? '1.0' : '0.0'});
         vec2 dPos = (vec2(hash(dustId + 2.1), hash(dustId + 5.7)) - 0.5) * 0.6;
         float dDist = length(dustF - dPos);
         float dShift = length(dustF - dPos + caDir * 2.8);
-        float microSpecks = smoothstep(0.09, 0.015, dDist) * step(0.86, dSeed) * smoothstep(0.18, 0.85, polarR);
-        float microSpecksCA = smoothstep(0.095, 0.015, dShift) * step(0.86, dSeed) * smoothstep(0.18, 0.85, polarR);
+        float microSpecks = smoothstep(0.09, 0.015, dDist) * step(0.86, dSeed) * smoothstep(0.18, 0.85, polarR) * dustNyFade;
+        float microSpecksCA = smoothstep(0.095, 0.015, dShift) * step(0.86, dSeed) * smoothstep(0.18, 0.85, polarR) * dustNyFade;
 
         vec2 shardGrid = lensUV * 7.5 + vec2(t * 0.08, -t * 0.06);
         vec2 shardId = floor(shardGrid);
         vec2 shardF = fract(shardGrid) - 0.5;
         float sSeed = hash(shardId + 11.3);
+        float shardNyFade = mix(1.0, 0.10 + 0.15 * hash(shardId + 4.7), ${window.isNewYear ? '1.0' : '0.0'});
         float shardDist = abs(shardF.x * 0.8 + shardF.y * 0.6) + abs(shardF.x * 0.4 - shardF.y * 0.9) * 0.35;
         vec2 shardFCA = shardF - caDir * 1.9;
         float shardDistCA = abs(shardFCA.x * 0.8 + shardFCA.y * 0.6) + abs(shardFCA.x * 0.4 - shardFCA.y * 0.9) * 0.35;
-        float sharpShard = smoothstep(0.085, 0.01, shardDist) * step(0.89, sSeed) * smoothstep(0.32, 1.05, polarR);
-        float sharpShardCA = smoothstep(0.09, 0.01, shardDistCA) * step(0.89, sSeed) * smoothstep(0.32, 1.05, polarR);
+        float sharpShard = smoothstep(0.085, 0.01, shardDist) * step(0.89, sSeed) * smoothstep(0.32, 1.05, polarR) * shardNyFade;
+        float sharpShardCA = smoothstep(0.09, 0.01, shardDistCA) * step(0.89, sSeed) * smoothstep(0.32, 1.05, polarR) * shardNyFade;
 
         float localLight = clamp(luma * 2.3 + totalGlint * 3.5 + 0.14 * u_scroll, 0.0, 1.5);
         float imperfections = (fineScratches * 0.18 + microSpecks * 0.34 + sharpShard * 0.42) * localLight * (0.65 + 0.55 * u_scroll);
@@ -1060,7 +1237,8 @@ function getTheme() {
     }
 }
 
-currentTheme = getTheme();
+currentTheme = (getTheme() + (window.isNewYear ? 1 : 0)) % 3;
+document.documentElement.style.setProperty('--tint', ['214, 180, 255', '160, 205, 255', '255, 188, 150'][currentTheme]);
 
 const SEGMENTS_PER_LOOP = 6;
 const FULL_LOOP_RAD = Math.PI * 2.0;
@@ -1190,7 +1368,6 @@ let prevBgX = 0, prevBgY = 0;
 let motionEnergy = 0;
 let smoothScrollP = 0;
 let virtualScrollY = 0;
-let cachedDomScroll = 0;
 let lastGamma = null, lastBeta = null;
 
 let perfTier = 2;
@@ -1246,21 +1423,71 @@ function rebuildShader() {
 }
 rebuildShader();
 
+canvas.addEventListener('webglcontextlost', e => e.preventDefault());
+canvas.addEventListener('webglcontextrestored', () => {
+    initQuad();
+    bgProg = null;
+    rebuildShader();
+});
+
 const overlay = document.getElementById('fadeOverlay');
 const vignetteOverlay = document.getElementById('vignetteOverlay');
 const scroller = document.getElementById('scroller');
 const heroText = document.getElementById('heroText');
-const heroArrowWrap = document.getElementById('heroArrowWrap');
+const heroArrowSpacer = document.getElementById('heroArrowSpacer');
+const navArrowWrap = document.getElementById('navArrowWrap');
+const navArrow = document.getElementById('navArrow');
 const bottomText = document.getElementById('bottomText');
 const slide2 = document.getElementById('slide2');
 
-scroller.addEventListener('scroll', () => {
-    cachedDomScroll = scroller.scrollTop;
-}, { passive: true });
 
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pager = { pos: 0, vel: 0, target: 0, page: 0, drag: null, moved: false, wheel: 0, wheelTime: 0, lock: false, speed: 0, over: 0, tilt: 0, tiltVel: 0, force: 0 };
+
+let exitMix = 0;
 let width, height;
 let cachedVh = Math.max(window.innerHeight, 1);
 let cachedTargetY = cachedVh;
+let cachedHeroMetrics = { textBottom: 0, arrowY1: 0, arrowY2: 0 };
+
+function updateHeroMetrics() {
+    if (!heroText) return;
+    cachedHeroMetrics.textBottom = heroText.offsetTop + heroText.offsetHeight * 1.35 + 60;
+    if (heroArrowSpacer) {
+        const rect = heroArrowSpacer.getBoundingClientRect();
+        cachedHeroMetrics.arrowY1 = rect.top;
+    } else {
+        cachedHeroMetrics.arrowY1 = cachedVh * 0.72;
+    }
+    cachedHeroMetrics.arrowY2 = Math.max(28, Math.min(56, cachedVh * 0.065));
+}
+
+const arrowState = {
+    dir: 1,
+    active: false,
+    progress: 0
+};
+
+let echoTimer = null;
+let echoClearTimer = null;
+
+function scheduleHeroEcho(delayMs) {
+    clearTimeout(echoTimer);
+    if (reduceMotion) return;
+    const wait = delayMs != null ? delayMs : (5000 + Math.random() * 5000);
+    echoTimer = setTimeout(() => {
+        if (state.autoDone && pager.page === 0 && virtualScrollY < cachedVh * 0.25 && !document.hidden) {
+            heroText.classList.remove('pulsing');
+            void heroText.offsetWidth;
+            heroText.classList.add('pulsing');
+            clearTimeout(echoClearTimer);
+            echoClearTimer = setTimeout(() => heroText.classList.remove('pulsing'), 2700);
+        }
+        scheduleHeroEcho();
+    }, wait);
+}
+scheduleHeroEcho(5200);
 
 function computeEffectiveDpr() {
     const rawDpr = window.devicePixelRatio || 1;
@@ -1282,31 +1509,173 @@ function resize() {
     width = w;
     height = h;
     cachedVh = Math.max(window.innerHeight, 1);
-    cachedTargetY = slide2 ? (slide2.offsetTop || cachedVh) : cachedVh;
-    cachedDomScroll = scroller.scrollTop;
+    cachedTargetY = cachedVh;
+    pager.target = pager.page * cachedVh;
+    if (state.autoDone && !pager.drag) { pager.pos = pager.target; pager.vel = 0; }
     updateAdaptiveScale();
+    updateHeroMetrics();
 }
-window.addEventListener('resize', resize);
-resize();
-
 const state = {
     introStarted: false,
     autoDone: false,
     autoStart: 0,
-    autoActive: false
+    autoActive: false,
+    bottomStarted: false,
+    bottomStart: 0
+};
+const BOTTOM_ENTER_DURATION = 680;
+const BOTTOM_LEAD_MS = 450;
+let bottomBoost = 0;
+let lastScrollActivity = 0;
+window.addEventListener('resize', resize);
+resize();
+
+const rubber = (x, d) => Math.sign(x) * (1 - 1 / (Math.abs(x) * 0.55 / d + 1)) * d;
+const unrubber = (y, d) => Math.sign(y) * (d / 0.55) * (1 / (1 - Math.min(Math.abs(y) / d, 0.95)) - 1);
+const bounded = raw => {
+    const max = cachedVh;
+    if (raw < 0) return rubber(raw, cachedVh);
+    if (raw > max) return max + rubber(raw - max, cachedVh);
+    return raw;
 };
 
-const stopAutoScroll = () => {
-    if (state.autoActive && !state.autoDone) {
-        state.autoDone = true;
-        slide2.style.transform = 'translate3d(0, 0px, 0)';
-        cachedDomScroll = Math.round(virtualScrollY);
-        scroller.scrollTop = cachedDomScroll;
-        scroller.style.scrollSnapType = 'y mandatory';
+function takeOver() {
+    if (state.autoDone) return;
+    state.autoDone = true;
+    pager.pos = virtualScrollY;
+    pager.vel = 0;
+    pager.page = 1;
+    pager.target = cachedVh;
+}
+
+function goTo(page) {
+    takeOver();
+    pager.page = Math.max(0, Math.min(1, page));
+    pager.target = pager.page * cachedVh;
+}
+
+function dragStart(y) {
+    takeOver();
+    const max = cachedVh;
+    let raw = pager.pos;
+    if (raw < 0) raw = unrubber(raw, max);
+    else if (raw > max) raw = max + unrubber(raw - max, max);
+    pager.drag = { y0: y, raw, lastY: y, lastT: performance.now(), v: 0, from: pager.page, active: false };
+    pager.moved = false;
+    pager.vel = 0;
+}
+
+function dragMove(y) {
+    const d = pager.drag;
+    if (!d) return false;
+    if (!d.active) {
+        if (Math.abs(y - d.y0) < 6) return false;
+        d.active = pager.moved = true;
+        d.y0 = d.lastY = y;
     }
-};
-window.addEventListener('wheel', stopAutoScroll, { passive: true });
-window.addEventListener('touchstart', stopAutoScroll, { passive: true });
+    const now = performance.now();
+    const v = (d.lastY - y) / Math.max(now - d.lastT, 8) * 1000;
+    d.v = d.v * 0.3 + v * 0.7;
+    d.lastY = y;
+    d.lastT = now;
+    pager.pos = bounded(d.raw + d.y0 - y);
+    return true;
+}
+
+function dragEnd() {
+    const d = pager.drag;
+    if (!d) return;
+    pager.drag = null;
+    if (!d.active) return;
+    const v = performance.now() - d.lastT > 90 ? 0 : d.v;
+    const ahead = pager.pos + v * 0.18;
+    goTo(ahead > cachedVh * (d.from ? 0.78 : 0.22) ? 1 : 0);
+    const outside = pager.pos < 0 || pager.pos > cachedVh;
+    const clampedV = Math.max(-4200, Math.min(4200, v));
+    pager.force = Math.min(1, Math.abs(clampedV) / 2600);
+    pager.vel = clampedV * (outside ? 0.34 : 1.08);
+}
+
+scroller.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) dragStart(e.touches[0].clientY);
+}, { passive: true });
+scroller.addEventListener('touchmove', e => {
+    if (dragMove(e.touches[0].clientY) && e.cancelable) e.preventDefault();
+}, { passive: false });
+scroller.addEventListener('touchend', dragEnd, { passive: true });
+scroller.addEventListener('touchcancel', dragEnd, { passive: true });
+
+scroller.addEventListener('mousedown', e => {
+    if (e.button === 0 && !e.target.closest('a, button')) dragStart(e.clientY);
+});
+window.addEventListener('mousemove', e => dragMove(e.clientY), { passive: true });
+window.addEventListener('mouseup', dragEnd);
+
+window.addEventListener('wheel', e => {
+    if (e.ctrlKey) return;
+    e.preventDefault();
+    const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? cachedVh : 1);
+    if (!delta) return;
+    takeOver();
+    const now = performance.now();
+    if (now - pager.wheelTime > 180) pager.lock = false;
+    pager.wheelTime = now;
+    if (pager.lock) return;
+    const next = pager.page + Math.sign(delta);
+    if (next >= 0 && next <= 1) {
+        if (Math.abs(delta) < 4) return;
+        goTo(next);
+        const kick = Math.min(Math.abs(delta) * 14, 1900);
+        pager.vel += Math.sign(delta) * kick;
+        pager.force = Math.min(1, kick / 1900);
+        pager.wheel = 0;
+        pager.lock = true;
+    } else {
+        pager.wheel = Math.max(-cachedVh * 0.6, Math.min(cachedVh * 0.6, pager.wheel + delta * 0.6));
+    }
+}, { passive: false });
+
+window.addEventListener('keydown', e => {
+    if (e.key === ' ' && e.target.closest('a, button')) return;
+    const dir = ['ArrowDown', 'PageDown', ' ', 'End'].includes(e.key) ? 1 : ['ArrowUp', 'PageUp', 'Home'].includes(e.key) ? -1 : 0;
+    if (!dir) return;
+    e.preventDefault();
+    takeOver();
+    const next = pager.page + dir;
+    if (next < 0 || next > 1) {
+        pager.vel += dir * 1150;
+        pager.force = Math.max(pager.force, 0.45);
+    } else {
+        goTo(next);
+        pager.vel += dir * 650;
+        pager.force = Math.max(pager.force, 0.35);
+    }
+});
+slide2.addEventListener('focusin', () => goTo(1));
+scroller.addEventListener('scroll', () => { scroller.scrollTop = 0; });
+
+function stepPager(now, dt) {
+    if (pager.drag && pager.drag.active) return;
+    let target = pager.target;
+    if (pager.wheel) {
+        if (now - pager.wheelTime > 90) pager.wheel = 0;
+        else target = bounded(pager.target + pager.wheel);
+    }
+    const velEnergy = Math.min(1, Math.abs(pager.vel) / 2800);
+    pager.force += (Math.max(velEnergy, pager.force * 0.92) - pager.force) * Math.min(1, dt * 6);
+    const zeta = reduceMotion ? 1 : (0.78 - pager.force * 0.17);
+    const k = 62, c = 2 * Math.sqrt(k) * zeta;
+    for (let left = dt; left > 0; left -= 0.008) {
+        const h = Math.min(left, 0.008);
+        pager.vel += (k * (target - pager.pos) - c * pager.vel) * h;
+        pager.pos += pager.vel * h;
+    }
+    if (Math.abs(target - pager.pos) < 0.1 && Math.abs(pager.vel) < 2) {
+        pager.pos = target;
+        pager.vel = 0;
+        pager.force *= 0.8;
+    }
+}
 
 if (!isMobile) {
     document.addEventListener('mousemove', e => {
@@ -1358,24 +1727,6 @@ function smoothIntroCurve(t) {
     return 1.0 - Math.pow(1.0 - s, 2.2);
 }
 
-function preloadAllAssets() {
-    if (!document.fonts || !document.fonts.load) {
-        return Promise.resolve();
-    }
-    const fontLoads = [
-        document.fonts.load('900 64px "Unbounded"'),
-        document.fonts.load('700 14px "Unbounded"'),
-        document.fonts.load('600 12.5px "Unbounded"'),
-        document.fonts.load('500 10px "Unbounded"'),
-        document.fonts.load('400 24px "Unbounded"'),
-        document.fonts.ready
-    ];
-    return Promise.race([
-        Promise.all(fontLoads),
-        new Promise(resolve => setTimeout(resolve, 2400))
-    ]);
-}
-
 function beginIntro() {
     precalculateLayoutMetrics();
     resize();
@@ -1393,7 +1744,7 @@ function beginIntro() {
     });
 }
 
-preloadAllAssets().then(beginIntro);
+beginIntro();
 
 if (document.fonts && document.fonts.addEventListener) {
     document.fonts.addEventListener('loadingdone', () => {
@@ -1437,7 +1788,12 @@ const domCache = {
     aOp: '',
     lFilter: '',
     lTrans: '',
-    lOp: ''
+    lOp: '',
+    bFilter: '',
+    bTrans: '',
+    bOp: '',
+    s2Trans: '',
+    aRot: ''
 };
 
 function setStyleCached(el, prop, key, val) {
@@ -1465,7 +1821,7 @@ function tick(now) {
     beatImpulse = autoPulse * 0.35;
     burstVel = 0.04 + autoPulse * 0.06;
 
-    burstOffset += burstVel * dt;
+    burstOffset += (burstVel + pager.speed * 5) * dt;
 
     const blobSizeMod = 1.0 + smoothBass * 0.16 + beatImpulse * 0.08;
     const blobAmp = 0.44 + smoothBass * 0.18 + beatImpulse * 0.10;
@@ -1528,35 +1884,27 @@ function tick(now) {
     const vh = cachedVh;
     const targetY = cachedTargetY;
 
+    const prevScrollY = virtualScrollY;
     if (state.autoActive && !state.autoDone) {
-        if (state.introStarted && now >= state.autoStart) {
-            const elapsed = now - state.autoStart;
-            const progress = Math.min(elapsed / SCROLL_DURATION, 1);
-            const eased = strictAcceleratingCurve(progress);
-            virtualScrollY = targetY * eased;
-
-            if (progress >= 1) {
-                state.autoDone = true;
-                virtualScrollY = targetY;
-                slide2.style.transform = 'translate3d(0, 0px, 0)';
-                cachedDomScroll = targetY;
-                scroller.scrollTop = targetY;
-                scroller.style.scrollSnapType = 'y mandatory';
-            } else {
-                slide2.style.transform = `translate3d(0, ${-virtualScrollY}px, 0)`;
-            }
-        } else {
-            virtualScrollY = 0;
+        const progress = state.introStarted ? Math.min(Math.max(now - state.autoStart, 0) / SCROLL_DURATION, 1) : 0;
+        virtualScrollY = targetY * strictAcceleratingCurve(progress);
+        if (progress >= 1) {
+            state.autoDone = true;
+            pager.page = 1;
+            pager.pos = pager.target = targetY;
         }
     } else if (state.introStarted) {
-        const domScroll = cachedDomScroll;
-        const smoothAlpha = 1.0 - Math.exp(-dt * 28.0);
-        virtualScrollY += (domScroll - virtualScrollY) * smoothAlpha;
-        if (Math.abs(domScroll - virtualScrollY) < 0.05) {
-            virtualScrollY = domScroll;
-        }
+        stepPager(now, dt);
+        virtualScrollY = pager.pos;
     }
-
+    const slideT = `translate3d(0, ${-virtualScrollY.toFixed(2)}px, 0)`;
+    setStyleCached(slide2, 'transform', 's2Trans', slideT);
+    const rawSpeed = reduceMotion || !state.autoDone ? 0 : Math.min(Math.abs(virtualScrollY - prevScrollY) / vh / dt / 1.6, 1);
+    pager.speed += (rawSpeed - pager.speed) * 0.18;
+    const overSignedPx = virtualScrollY < 0 ? virtualScrollY : (virtualScrollY > vh ? virtualScrollY - vh : 0);
+    const overPx = Math.abs(overSignedPx);
+    pager.over = reduceMotion || !state.autoDone ? 0 : overPx / vh;
+    const overSigned = reduceMotion || !state.autoDone ? 0 : overSignedPx / vh;
     const scrollY = virtualScrollY;
     const totalScrollRatio = Math.min(Math.max(scrollY / vh, 0), 1);
     smoothScrollP += (totalScrollRatio - smoothScrollP) * 0.14;
@@ -1569,7 +1917,7 @@ function tick(now) {
     const introArrowBlur = (1 - introEase) * 7;
 
     if (scrollY < vh) {
-        const rawP = Math.min(scrollY / (vh * 0.76), 1);
+        const rawP = Math.max(0, Math.min(scrollY / (vh * 0.76), 1));
         const p = rawP * rawP * (3.0 - 2.0 * rawP);
         const blur = Math.pow(p, 1.35) * 14;
         const scale = 1 + p * 0.12;
@@ -1577,28 +1925,46 @@ function tick(now) {
         const tBlur = blur + introTextBlur;
         const tOp = Math.max(0, opacity) * introEase;
 
-        const heroTranslateY = (!state.autoDone ? -scrollY * 0.34 : 0) + introTextY;
-        const arrowTranslateY = (!state.autoDone ? -scrollY * 0.44 : 0) + p * 18 + introArrowY;
+        exitMix += ((state.autoDone ? 1 : 0) - exitMix) * 0.14;
+        const exitT = Math.max(0, Math.min(scrollY / vh, 1));
+        const exitK = exitT * exitT * exitT * exitMix;
+        const textExtra = Math.max(0, cachedHeroMetrics.textBottom - vh * 0.34) * exitK;
+        const heroTranslateY = -scrollY * (scrollY < 0 ? 0.8 : 0.34) - textExtra + introTextY;
+        const heroStretch = 1 + pager.speed * 0.22 + pager.over * 0.5;
 
         setStyleCached(heroText, 'filter', 'hFilter', tBlur > 0.04 ? `blur(${tBlur.toFixed(2)}px)` : 'none');
-        setStyleCached(heroText, 'transform', 'hTrans', `translate3d(0, ${heroTranslateY.toFixed(2)}px, 0) scale3d(${(scale * 1.08).toFixed(4)}, ${scale.toFixed(4)}, 1)`);
+        setStyleCached(heroText, 'transform', 'hTrans', `translate3d(0, ${heroTranslateY.toFixed(2)}px, 0) scale3d(${(scale * 1.08).toFixed(4)}, ${(scale * heroStretch).toFixed(4)}, 1)`);
         setStyleCached(heroText, 'opacity', 'hOp', tOp.toFixed(4));
-
-        const aBlur = blur * 0.85 + introArrowBlur;
-        const aOp = Math.max(0, opacity) * 0.45 * introEase;
-
-        setStyleCached(heroArrowWrap, 'filter', 'aFilter', aBlur > 0.04 ? `blur(${aBlur.toFixed(2)}px)` : 'none');
-        setStyleCached(heroArrowWrap, 'transform', 'aTrans', `translate3d(0, ${arrowTranslateY.toFixed(2)}px, 0) scale3d(${scale.toFixed(4)}, ${scale.toFixed(4)}, 1)`);
-        setStyleCached(heroArrowWrap, 'opacity', 'aOp', aOp.toFixed(4));
     } else {
         setStyleCached(heroText, 'filter', 'hFilter', 'none');
         setStyleCached(heroText, 'transform', 'hTrans', 'translate3d(0, 0px, 0) scale3d(1.2096, 1.12, 1)');
         setStyleCached(heroText, 'opacity', 'hOp', '0');
-
-        setStyleCached(heroArrowWrap, 'filter', 'aFilter', 'none');
-        setStyleCached(heroArrowWrap, 'transform', 'aTrans', 'translate3d(0, 20px, 0) scale3d(1.1, 1.1, 1)');
-        setStyleCached(heroArrowWrap, 'opacity', 'aOp', '0');
     }
+
+    const rawArrowT = Math.max(0, Math.min(scrollY / vh, 1));
+    if (rawArrowT > 0.015 && rawArrowT < 0.985) {
+        if (!arrowState.active) {
+            arrowState.active = true;
+            arrowState.dir = Math.random() < 0.5 ? 1 : -1;
+        }
+    } else if (arrowState.active) {
+        arrowState.active = false;
+    }
+    const easedArrowT = rawArrowT * rawArrowT * rawArrowT * (rawArrowT * (rawArrowT * 6 - 15) + 10);
+    const arrowY1 = cachedHeroMetrics.arrowY1 || vh * 0.72;
+    const arrowY2 = cachedHeroMetrics.arrowY2 || 38;
+    const baseArrowY = arrowY1 + (arrowY2 - arrowY1) * easedArrowT;
+    const idleFactor = Math.max(0, 1 - Math.sin(rawArrowT * Math.PI) * 1.6);
+    const bobPhase = reduceMotion ? 0 : Math.sin(time * 2.5);
+    const bobY = bobPhase * 6 * (rawArrowT > 0.5 ? -1 : 1) * idleFactor;
+    const arrowRot = arrowState.dir * 180 * easedArrowT;
+    const arrowOp = introEase * (0.28 + 0.18 * (0.5 + 0.5 * bobPhase) * idleFactor + 0.16 * Math.sin(rawArrowT * Math.PI));
+    const arrowBlur = introArrowBlur + Math.sin(rawArrowT * Math.PI) * 0.8;
+
+    setStyleCached(navArrowWrap, 'filter', 'aFilter', arrowBlur > 0.04 ? `blur(${arrowBlur.toFixed(2)}px)` : 'none');
+    setStyleCached(navArrowWrap, 'transform', 'aTrans', `translate3d(-50%, ${(baseArrowY + introArrowY + bobY).toFixed(2)}px, 0)`);
+    setStyleCached(navArrowWrap, 'opacity', 'aOp', arrowOp.toFixed(4));
+    setStyleCached(navArrow, 'transform', 'aRot', `rotate(${arrowRot.toFixed(2)}deg)`);
 
     const slide2Progress = Math.max(0, (scrollY - vh * 0.22) / (vh * 0.78));
     const rawP2 = Math.min(slide2Progress, 1);
@@ -1607,9 +1973,75 @@ function tick(now) {
     const scale2 = (0.88 + p2 * 0.12) * linksFitScale;
     const opacity2 = p2;
 
+    let tiltDeg = 0;
+    let tiltScale = 1;
+    if (!reduceMotion && state.autoDone) {
+        const dragPull = (pager.drag && pager.drag.active) ? overSigned * 32 : 0;
+        const velTilt = (pager.vel / Math.max(vh, 1)) * 2.1;
+        const overBounceTilt = overSigned * 26;
+        const targetTilt = Math.max(-10.5, Math.min(10.5, dragPull + overBounceTilt + velTilt));
+        const tk = 130, tc = 2 * Math.sqrt(tk) * 0.72;
+        for (let left = Math.min(dt, 0.05); left > 0; left -= 0.008) {
+            const h = Math.min(left, 0.008);
+            pager.tiltVel += (tk * (targetTilt - pager.tilt) - tc * pager.tiltVel) * h;
+            pager.tilt += pager.tiltVel * h;
+        }
+        if (Math.abs(targetTilt) < 0.02 && Math.abs(pager.tilt) < 0.03 && Math.abs(pager.tiltVel) < 0.05) {
+            pager.tilt = 0;
+            pager.tiltVel = 0;
+        }
+        tiltDeg = pager.tilt;
+        tiltScale = 1 + Math.abs(tiltDeg) * 0.0032;
+    }
+    const sy2 = scale2 * tiltScale * (1 + pager.speed * 0.06 + pager.over * 0.36);
+    const sx2 = scale2 * (1 + Math.abs(tiltDeg) * 0.0018);
+    const tiltTransform = Math.abs(tiltDeg) > 0.02
+        ? `perspective(900px) rotateX(${tiltDeg.toFixed(2)}deg) translate3d(0, ${(tiltDeg * 0.35).toFixed(2)}px, 0) scale3d(${sx2.toFixed(4)}, ${sy2.toFixed(4)}, 1)`
+        : `translate3d(0, 0px, 0) scale3d(${sx2.toFixed(4)}, ${sy2.toFixed(4)}, 1)`;
+
     setStyleCached(linksText, 'filter', 'lFilter', (blur2 > 0.04 && opacity2 > 0.001) ? `blur(${blur2.toFixed(2)}px)` : 'none');
-    setStyleCached(linksText, 'transform', 'lTrans', `translate3d(0, 0px, 0) scale3d(${scale2.toFixed(4)}, ${scale2.toFixed(4)}, 1)`);
+    setStyleCached(linksText, 'transform', 'lTrans', tiltTransform);
     setStyleCached(linksText, 'opacity', 'lOp', opacity2.toFixed(4));
+
+
+
+    if (reduceMotion) {
+        setStyleCached(bottomText, 'filter', 'bFilter', 'none');
+        setStyleCached(bottomText, 'transform', 'bTrans', 'translate3d(-50%, 0, 0)');
+        setStyleCached(bottomText, 'opacity', 'bOp', '0.40');
+    } else {
+        const autoElapsed = state.autoStart ? Math.max(0, now - state.autoStart) : 0;
+        if (!state.bottomStarted && state.introStarted && (
+            (state.autoActive && !state.autoDone && autoElapsed >= SCROLL_DURATION - BOTTOM_LEAD_MS) ||
+            state.autoDone
+        )) {
+            state.bottomStarted = true;
+            state.bottomStart = now;
+        }
+
+        const btElapsed = state.bottomStarted ? Math.max(0, now - state.bottomStart) : 0;
+        const btP = state.bottomStarted ? Math.min(btElapsed / BOTTOM_ENTER_DURATION, 1) : 0;
+        const btEase = smoothIntroCurve(btP);
+
+        const isScrollingNow = state.autoDone && (
+            (pager.drag && pager.drag.active) ||
+            Math.abs(pager.wheel) > 0.5 ||
+            pager.speed > 0.025
+        );
+        if (isScrollingNow) lastScrollActivity = now;
+        const targetBoost = (lastScrollActivity > 0 && now - lastScrollActivity < 550) ? 1 : 0;
+        const boostRate = targetBoost > bottomBoost ? 4.2 : 1.6;
+        bottomBoost += (targetBoost - bottomBoost) * (1 - Math.exp(-dt * boostRate));
+        if (bottomBoost < 0.002 && targetBoost === 0) bottomBoost = 0;
+
+        const btY = (1 - btEase) * 16;
+        const btBlur = (1 - btEase) * 5;
+        const btOp = Math.pow(btEase, 1.35) * (0.40 + bottomBoost * 0.24);
+
+        setStyleCached(bottomText, 'filter', 'bFilter', (btBlur > 0.04 && btOp > 0.001) ? `blur(${btBlur.toFixed(2)}px)` : 'none');
+        setStyleCached(bottomText, 'transform', 'bTrans', `translate3d(-50%, ${btY.toFixed(2)}px, 0)`);
+        setStyleCached(bottomText, 'opacity', 'bOp', btOp.toFixed(4));
+    }
 
     gl.viewport(0, 0, width, height);
     gl.useProgram(bgProg);
@@ -1620,7 +2052,7 @@ function tick(now) {
     gl.uniform1f(bgLocs.u_bass, smoothBass);
     gl.uniform1f(bgLocs.u_treble, smoothTreble);
     gl.uniform2f(bgLocs.u_offset, bgOffsetX, bgOffsetY);
-    gl.uniform1f(bgLocs.u_motion, clampedMotion);
+    gl.uniform1f(bgLocs.u_motion, Math.max(clampedMotion, pager.speed));
     gl.uniform1f(bgLocs.u_scroll, smoothScrollP);
     gl.uniform1i(bgLocs.u_tier, perfTier);
     gl.uniform1fv(bgLocs.u_blobT, blobTUniform);
@@ -1637,14 +2069,14 @@ requestAnimationFrame(tick);
 
 function getTextParent(el) {
     if (el.closest('.lang-switch')) return null;
-    return el.closest('.hero-text, .arrow-down, .links-block, .bottom-text');
+    return el.closest('.hero-text, .links-block, .bottom-text');
 }
 
 let lastTapTime = 0;
 let lastTapEl = null;
 
 document.addEventListener('touchend', e => {
-    if (e.target.closest('.lang-switch')) return;
+    if (e.target.closest('.lang-switch') || pager.moved) return;
     const now = Date.now();
     const textEl = getTextParent(e.target);
     const actingEl = textEl || e.target;
@@ -1682,5 +2114,192 @@ document.addEventListener('dblclick', e => {
 });
 </script>
 
+<style id="glint-style">
+.hero-text, .link-label, .divider { position: relative; }
+.glint > .gt, .glint::before {
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-size: 300% 100%;
+    mask-size: 300% 100%;
+    -webkit-mask-position: var(--gx, 50%) 0;
+    mask-position: var(--gx, 50%) 0;
+    pointer-events: none;
+}
+.glint > .gt {
+    display: inline-block;
+    padding: 16px;
+    margin: -16px;
+    -webkit-mask-image: linear-gradient(108deg, #000 45.5%, rgba(0,0,0,0.42) 50%, #000 54.5%);
+    mask-image: linear-gradient(108deg, #000 45.5%, rgba(0,0,0,0.42) 50%, #000 54.5%);
+}
+.glint::before {
+    content: attr(data-g);
+    position: absolute;
+    top: -16px;
+    left: -16px;
+    right: -16px;
+    padding: 16px;
+    color: transparent;
+    text-shadow: 0 0 7px rgba(255,255,255,0.4);
+    -webkit-mask-image: linear-gradient(108deg, transparent 45.5%, #000 50%, transparent 54.5%);
+    mask-image: linear-gradient(108deg, transparent 45.5%, #000 50%, transparent 54.5%);
+}
+</style>
+<script id="glint">
+(() => {
+    const root = document.getElementById('scroller');
+    const list = document.getElementById('linksContent');
+    const mark = () => document.querySelectorAll('.link-label, .links-block a, .divider').forEach(el => {
+        if (el.classList.contains('glint')) return;
+        const span = document.createElement('span');
+        span.className = 'gt';
+        span.textContent = el.textContent;
+        el.dataset.g = el.textContent;
+        el.textContent = '';
+        el.append(span);
+        el.classList.add('glint');
+    });
+    new MutationObserver(mark).observe(list, { childList: true });
+    mark();
+    let target = 50, x = 50, running = false;
+    const step = () => {
+        x += (target - x) * 0.05;
+        root.style.setProperty('--gx', x.toFixed(1) + '%');
+        running = Math.abs(target - x) > 0.2;
+        if (running) requestAnimationFrame(step);
+    };
+    const aim = v => {
+        target = 50 + Math.max(-1, Math.min(1, v)) * 45;
+        if (!running) { running = true; requestAnimationFrame(step); }
+    };
+    addEventListener('deviceorientation', e => { if (e.gamma != null) aim(e.gamma / 65); }, { passive: true });
+    addEventListener('mousemove', e => aim((e.clientX / innerWidth * 2 - 1) * 0.7), { passive: true });
+})();
+</script>
+<script id="motion-access">
+addEventListener('click', function ask(e) {
+    if (e.target.closest('a')) return;
+    removeEventListener('click', ask);
+    [window.DeviceOrientationEvent, window.DeviceMotionEvent].forEach(api => {
+        if (api && typeof api.requestPermission === 'function') api.requestPermission().catch(() => {});
+    });
+});
+</script>
+<script id="new-year">
+(() => {
+    if (!window.isNewYear || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cv = document.createElement('canvas');
+    const ctx = cv.getContext('2d');
+    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none';
+    document.getElementById('scroller').before(cv);
+
+    const S = 84, FRAMES = 40;
+    const layer = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
+    const flake = (g, angle, width, color, dx = 0, dy = 0) => {
+        g.save();
+        g.translate(S / 2 + dx, S / 2 + dy);
+        g.rotate(angle);
+        g.strokeStyle = color;
+        g.lineWidth = width;
+        g.lineCap = g.lineJoin = 'round';
+        g.beginPath();
+        for (let i = 0; i < 6; i++) {
+            const a = i * Math.PI / 3, c = Math.cos(a), s = Math.sin(a);
+            g.moveTo(0, 0);
+            g.lineTo(c * 28, s * 28);
+            for (const side of [-0.8, 0.8]) {
+                g.moveTo(c * 16, s * 16);
+                g.lineTo(c * 16 + Math.cos(a + side) * 9, s * 16 + Math.sin(a + side) * 9);
+            }
+        }
+        g.stroke();
+        g.restore();
+    };
+    const sprites = Array.from({ length: FRAMES }, (_, f) => {
+        const angle = f / FRAMES * Math.PI / 3;
+        const out = layer(), g = out.getContext('2d');
+        g.save();
+        g.shadowColor = 'rgba(0,0,0,0.52)';
+        g.shadowBlur = 6;
+        g.shadowOffsetX = 0;
+        g.shadowOffsetY = 2.5;
+        flake(g, angle, 8, 'rgba(12,18,36,0.42)', 0.8, 1.2);
+        g.restore();
+        flake(g, angle, 7, 'rgba(210,230,255,0.18)');
+        for (const [shift, color] of [[2.2, '#fff'], [-1.8, 'rgba(150,200,255,0.75)'], [-1, 'rgba(255,170,220,0.45)']]) {
+            const rim = layer(), r = rim.getContext('2d');
+            flake(r, angle, 7, color);
+            r.globalCompositeOperation = 'destination-out';
+            flake(r, angle, 7, '#000', shift, shift);
+            g.drawImage(rim, 0, 0);
+        }
+        return out;
+    });
+
+    const nyStart = performance.now();
+    const countRand = 0.88 + Math.random() * 0.24;
+    let w, h, flakes = [], wind = 0, tilt = 0, shake = 0, last = nyStart, prev = null, targetCount = 30, startCount = 22;
+    const spawn = (fromTop = false) => {
+        const z = Math.random();
+        const size = (6 + Math.random() * 5) + z * z * (16 + Math.random() * 12);
+        return { x: Math.random() * w, y: fromTop ? -size - Math.random() * 48 : Math.random() * h, z, size, phase: Math.random() * 6.28, spin: (Math.random() - 0.5) * FRAMES * 0.5, rot: Math.random() * FRAMES, vx: 0, vy: 0 };
+    };
+    const resize = () => {
+        const dpr = Math.min(devicePixelRatio || 1, 1.5);
+        w = innerWidth;
+        h = innerHeight;
+        cv.width = w * dpr;
+        cv.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        targetCount = Math.round(Math.min(68, Math.max(24, (w * h / 16000) * countRand)));
+        startCount = Math.round(targetCount * 0.75);
+        const growP = Math.min(1, Math.max(0, (performance.now() - nyStart) / 10000));
+        const activeTarget = Math.round(startCount + (targetCount - startCount) * growP);
+        flakes.length = Math.min(flakes.length, activeTarget);
+        while (flakes.length < activeTarget) flakes.push(spawn(false));
+    };
+    addEventListener('resize', resize);
+    resize();
+
+    addEventListener('deviceorientation', e => { if (e.gamma != null) tilt = Math.max(-1, Math.min(1, e.gamma / 35)); }, { passive: true });
+    addEventListener('mousemove', e => { tilt = (e.clientX / innerWidth - 0.5) * 0.7; }, { passive: true });
+    addEventListener('devicemotion', e => {
+        const a = e.accelerationIncludingGravity;
+        if (!a || a.x == null) return;
+        if (prev && Math.abs(a.x - prev[0]) + Math.abs(a.y - prev[1]) + Math.abs(a.z - prev[2]) > 16) shake = Math.min(1, shake + 0.35);
+        prev = [a.x, a.y, a.z];
+    }, { passive: true });
+
+    const frame = now => {
+        const dt = Math.min((now - last) / 1000, 0.05);
+        last = now;
+        wind += (tilt - wind) * Math.min(1, dt * 3);
+        shake *= Math.exp(-dt * 0.8);
+        const growP = Math.min(1, Math.max(0, (now - nyStart) / 10000));
+        const activeTarget = Math.round(startCount + (targetCount - startCount) * growP);
+        while (flakes.length < activeTarget) flakes.push(spawn(true));
+        ctx.clearRect(0, 0, w, h);
+        for (const p of flakes) {
+            p.phase += dt * (0.8 + p.z + shake * 6);
+            p.vx += (Math.random() - 0.5) * shake * 2600 * dt;
+            p.vy += (Math.random() - 0.5) * shake * 2600 * dt;
+            p.vx *= Math.exp(-dt * 2);
+            p.vy *= Math.exp(-dt * 2);
+            p.x += (Math.sin(p.phase) * 14 + wind * (30 + p.z * 90) + p.vx) * dt;
+            p.y += ((22 + p.z * 55) * (1 + shake * 3) + p.vy) * dt;
+            p.rot = (p.rot + p.spin * dt * (1 + shake * 5) + FRAMES * 100) % FRAMES;
+            const m = p.size;
+            if (p.y > h + m) { p.y = -m; p.x = Math.random() * w; }
+            if (p.y < -m * 2) p.y = h;
+            if (p.x > w + m) p.x = -m;
+            if (p.x < -m) p.x = w + m;
+            ctx.globalAlpha = 0.15 + p.z * 0.34;
+            ctx.drawImage(sprites[p.rot | 0], p.x - m / 2, p.y - m / 2, m, m);
+        }
+        requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>
