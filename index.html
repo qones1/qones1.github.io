@@ -1,6 +1,8 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+<meta name="color-scheme" content="only light">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>h z z z – all links</title>
@@ -560,6 +562,7 @@ html, body {
     overflow: visible;
     pointer-events: none;
 }
+:root, .ny-deco { color-scheme: only light !important; }
 .no-gl, .no-gl body { overflow: auto; height: auto; touch-action: auto; }
 .no-gl #fadeOverlay { display: none; }
 .no-gl .container { height: auto; overflow: visible; }
@@ -2736,7 +2739,7 @@ startLoop();
 (() => {
     if (!window.isNewYear) return;
     const title = document.getElementById('heroText');
-    let svg = null, hatImg = null, timer = 0;
+    let hatImg = null, timer = 0;
     const band = 'M722 1040C725 1022 750 1016 772 1025C800 1036 850 1042 880 1059C906 1068 922 1085 912 1101C905 1118 880 1113 862 1099C830 1086 790 1087 755 1078C722 1076 712 1058 722 1040Z';
     const cone = 'M746 1046C764 1010 792 958 826 954C848 953 866 966 884 973C916 990 941 1030 957 1090L935 1097C926 1073 915 1057 902 1050C903 1066 900 1080 896 1092C850 1070 800 1062 746 1046Z';
     const hatSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="700 940 295 210" width="1180" height="840">
@@ -2785,9 +2788,8 @@ startLoop();
     };
 
     function build() {
-        if (svg) svg.remove();
         if (hatImg) hatImg.remove();
-        svg = hatImg = null;
+        hatImg = null;
         const node = title.firstChild;
         const css = getComputedStyle(title);
         const fs = parseFloat(css.fontSize);
@@ -2799,10 +2801,7 @@ startLoop();
         cv.height = Math.ceil(fs * 2);
         const g = cv.getContext('2d', { willReadFrequently: true });
         const font = `${css.fontWeight} ${fs}px ${css.fontFamily}`;
-        let seed = 7;
-        const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-        const n = v => v.toFixed(1);
-        let frost = '', hat = null;
+        let hat = null;
         const range = document.createRange();
 
         for (let i = 0; i < node.length; i++) {
@@ -2829,49 +2828,9 @@ startLoop();
             const ox = (rect.left - box.left) / scale - pad;
             const oy = (rect.top - box.top) / scale + ascent - base;
             const topRuns = inkRuns(data, cv.width, top + 2);
-
-            const last = i === node.length - 1;
-            if (last && topRuns.length) hat = { x: ox + topRuns[0][0], y: oy + top, u: (bottom - top) / 110 };
-
-            for (const [a, b] of last ? [] : topRuns) {
-                const x0 = ox + a - fs * 0.012, x1 = ox + b + fs * 0.012, y = oy + top;
-                const steps = Math.max(2, Math.round((x1 - x0) / (fs * 0.13)));
-                const w = (x1 - x0) / steps;
-                let d = `M${n(x0)} ${n(y + fs * 0.025)}`;
-                for (let k = 0; k < steps; k++) {
-                    d += `Q${n(x0 + w * (k + 0.5))} ${n(y - fs * (0.055 + rnd() * 0.045))} ${n(x0 + w * (k + 1))} ${n(y - fs * (k === steps - 1 ? -0.025 : 0.012))}`;
-                }
-                for (let k = steps; k > 0; k--) {
-                    d += `Q${n(x0 + w * (k - 0.5))} ${n(y + fs * (0.03 + rnd() * 0.075))} ${n(x0 + w * (k - 1))} ${n(y + fs * 0.025)}`;
-                }
-                frost += `<path d="${d}Z" fill="url(#nySnow)" stroke="rgba(70,120,200,.45)" stroke-width="${n(fs * 0.008)}"/>`;
-            }
-
-            for (const [a, b] of inkRuns(data, cv.width, bottom - 2)) {
-                const count = Math.max(2, Math.round((b - a) / (fs * 0.11)));
-                const step = (b - a) / count, y = oy + bottom - 1;
-                for (let k = 0; k < count; k++) {
-                    const x = ox + a + step * (k + 0.25 + rnd() * 0.5);
-                    const half = fs * (0.014 + rnd() * 0.012);
-                    const len = fs * (0.05 + rnd() * rnd() * 0.17);
-                    frost += `<path d="M${n(x - half)} ${n(y)}Q${n(x - half * 0.35)} ${n(y + len * 0.45)} ${n(x)} ${n(y + len)}Q${n(x + half * 0.35)} ${n(y + len * 0.45)} ${n(x + half)} ${n(y)}Z" fill="url(#nyIce)"/>`;
-                }
-                frost += `<path d="M${n(ox + a)} ${n(y)}q${n((b - a) / 2)} ${n(fs * 0.035)} ${n(b - a)} 0" fill="none" stroke="#dcecff" stroke-width="${n(fs * 0.022)}" stroke-linecap="round"/>`;
-            }
-
+            if (i === node.length - 1 && topRuns.length) hat = { x: ox + topRuns[0][0], y: oy + top, u: (bottom - top) / 110 };
         }
 
-        svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('class', 'ny-deco');
-        svg.setAttribute('width', title.offsetWidth);
-        svg.setAttribute('height', title.offsetHeight);
-        svg.setAttribute('aria-hidden', 'true');
-        svg.innerHTML = `<defs>
-<linearGradient id="nySnow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#eef6ff"/><stop offset="1" stop-color="#a9cdf5"/></linearGradient>
-<linearGradient id="nyIce" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf4ff"/><stop offset="1" stop-color="#8fc1ff" stop-opacity=".45"/></linearGradient>
-<linearGradient id="nyRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4a55"/><stop offset=".55" stop-color="#d81830"/><stop offset="1" stop-color="#8d0a1c"/></linearGradient>
-</defs>${frost}`;
-        title.appendChild(svg);
         if (hat) {
             hatImg = new Image();
             hatImg.className = 'ny-deco';
