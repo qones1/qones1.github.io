@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -610,7 +609,7 @@ html, body {
 const LOG2E = 1.4426950408889634;
 const TWO_PI = Math.PI * 2.0;
 const HOURS_12 = 43200000;
-const SCROLL_DURATION = 3600;
+const SCROLL_DURATION = 4400;
 const INTRO_DURATION = 1450;
 const BOTTOM_ENTER_DURATION = 1000;
 const BOTTOM_LEAD_MS = 450;
@@ -2252,6 +2251,36 @@ function stepTextTilt(now, dt) {
     return ` perspective(600px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
 }
 
+let deep = 1, low = 1.35;
+const sway = { from: [0, 0], to: [0, 0], t: 1, time: 1, warp: 1, amount: 0, x: 0, y: 0 };
+function nextSway() {
+    sway.from = sway.to;
+    let to;
+    do {
+        to = [Math.random() * 2 - 1, Math.random() * 2 - 1];
+    } while (Math.hypot(to[0] - sway.from[0], to[1] - sway.from[1]) < 0.8);
+    sway.to = to;
+    sway.t = 0;
+    sway.time = 4.55 * (0.85 + Math.random() * 0.3);
+    sway.warp = [0.7, 1, 1.5][Math.random() * 3 | 0];
+}
+function stepSway(dt) {
+    const calm = state.autoDone && !reduceMotion && !(pager.drag && pager.drag.active) &&
+        Math.abs(virtualScrollY - cachedVh) < 4;
+    const step = Math.min(dt, 0.034);
+    sway.amount += ((calm ? 1 : 0) - sway.amount) * (1 - Math.exp(-step * (calm ? 0.9 : 4)));
+    if (sway.amount < 0.001) {
+        sway.amount = sway.x = sway.y = 0;
+        if (!calm) return;
+    }
+    sway.t += step / sway.time;
+    if (sway.t >= 1) nextSway();
+    const u = Math.pow(sway.t, sway.warp);
+    const e = u * u * u * (u * (u * 6 - 15) + 10);
+    sway.x = (sway.from[0] + (sway.to[0] - sway.from[0]) * e) * sway.amount;
+    sway.y = (sway.from[1] + (sway.to[1] - sway.from[1]) * e) * sway.amount;
+}
+
 function stepPager(now, dt) {
     if (pager.drag && pager.drag.active) return;
     let target = pager.target;
@@ -2326,6 +2355,8 @@ function tick(now) {
 
     pollPendingShaders();
     gov.record(now, rawMs);
+    deep += ((state.autoDone ? 1.875 : 1) - deep) * (1 - Math.exp(-dt * 5));
+    low += ((state.autoDone ? 1.875 : 1.35) - low) * (1 - Math.exp(-dt * 5));
     stepLight(dt);
     stepFlashes(now, dt);
     if (state.introStarted) stepWarmup(now, rawMs);
@@ -2399,9 +2430,9 @@ function tick(now) {
 
     if (state.introStarted) {
 
-        const rate = warm.done ? Math.max(0.35, 1 - introP) / 1.1 : (1 - introP) / 1.5;
+        const rate = Math.max(warm.done ? 0.25 : 0, 1 - introP) / 2;
         introP = Math.min(1, introP + Math.min(dt, 0.034) * rate);
-        if (!state.autoActive && !state.autoDone && warm.done && introP >= 0.42) {
+        if (!state.autoActive && !state.autoDone && warm.done && introP >= 0.68) {
             state.autoActive = true;
             state.autoStart = now;
         }
@@ -2439,7 +2470,7 @@ function tick(now) {
 
     setStyle(vignetteOverlay, 'opacity', 'vigOp', (1.0 - smoothScrollP * 0.78).toFixed(3));
 
-    const introTextY = Math.pow(1 - introP, 1.5) * 34;
+    const introTextY = Math.pow(1 - introP, 1.5) * 52;
     const introTextBlur = (1 - introEase) * 10;
     const introArrowY = (1 - introEase) * 26;
     const introArrowBlur = (1 - introEase) * 7;
@@ -2448,13 +2479,13 @@ function tick(now) {
         const rawP = Math.max(0, Math.min(scrollY / (vh * 0.76), 1));
         const p = rawP * rawP * (3.0 - 2.0 * rawP);
         const tBlur = Math.pow(p, 1.35) * 14 + introTextBlur;
-        const scale = 1 + p * 0.18;
+        const scale = 1 + p * 0.18 * deep;
         const tOp = Math.max(0, 1 - Math.pow(p, 1.15) * 0.96) * introEase;
         exitMix += ((state.autoDone ? 1 : 0) - exitMix) * 0.14;
         const exitT = Math.max(0, Math.min(scrollY / vh, 1));
         const textExtra = Math.max(0, cachedHeroMetrics.textBottom - vh * 0.34) * (exitT * exitT * exitT * exitMix);
         const heroTranslateY = -scrollY * (scrollY < 0 ? 0.8 : 0.34) - textExtra + introTextY;
-        const heroStretch = 1 + pager.speed * 0.33 + pager.over * 0.75;
+        const heroStretch = 1 + (pager.speed * 0.33 + pager.over * 0.75) * deep;
         setStyle(heroText, 'filter', 'hFilter', withFlash(fmtBlur(tBlur, tOp), heroText));
         setStyle(heroText, 'transform', 'hTrans', `translate3d(0,${heroTranslateY.toFixed(2)}px,0)${stepTextTilt(now, dt)} scale3d(${(scale * 1.08).toFixed(4)},${(scale * heroStretch).toFixed(4)},1)`);
         setStyle(heroText, 'opacity', 'hOp', tOp.toFixed(4));
@@ -2530,7 +2561,7 @@ function tick(now) {
     const rawP2 = Math.min(Math.max(0, (scrollY - vh * 0.22) / (vh * 0.78)), 1);
     const p2 = rawP2 * rawP2 * (3.0 - 2.0 * rawP2);
     const blur2 = (1 - p2) * 12;
-    const scale2 = (0.85 + p2 * 0.15) * linksFitScale;
+    const scale2 = (1 - (1 - p2) * 0.15 * low) * linksFitScale;
     let tiltDeg = 0, tiltScale = 1;
     if (!reduceMotion && state.introStarted) {
         const targetTilt = !state.autoDone ? introBounce * 7 : Math.max(-10.5, Math.min(10.5,
@@ -2545,14 +2576,13 @@ function tick(now) {
         if (Math.abs(targetTilt) < 0.02 && Math.abs(pager.tilt) < 0.03 && Math.abs(pager.tiltVel) < 0.05) {
             pager.tilt = pager.tiltVel = 0;
         }
-        tiltDeg = pager.tilt * 1.25;
+        tiltDeg = pager.tilt * 1.25 * low;
         tiltScale = 1 + Math.abs(tiltDeg) * 0.0032;
     }
-    const sy2 = scale2 * tiltScale * (1 + pager.speed * 0.075 + pager.over * 0.45 + (state.autoDone ? 0 : introBounce * 0.035));
+    const sy2 = scale2 * tiltScale * (1 + (pager.speed * 0.075 + pager.over * 0.45) * low + (state.autoDone ? 0 : introBounce * 0.035 * low));
     const sx2 = scale2 * (1 + Math.abs(tiltDeg) * 0.0018);
-    const tiltTransform = Math.abs(tiltDeg) > 0.02
-        ? `perspective(900px) rotateX(${tiltDeg.toFixed(2)}deg) translate3d(0,${(tiltDeg * 0.35).toFixed(2)}px,0) scale3d(${sx2.toFixed(4)},${sy2.toFixed(4)},1)`
-        : `translate3d(0,0,0) scale3d(${sx2.toFixed(4)},${sy2.toFixed(4)},1)`;
+    stepSway(dt);
+    const tiltTransform = `perspective(900px) rotateX(${(tiltDeg + sway.y * 1.7).toFixed(3)}deg) rotateY(${(sway.x * 2.25).toFixed(3)}deg) translate3d(0,${(tiltDeg * 0.35).toFixed(2)}px,0) scale3d(${sx2.toFixed(4)},${sy2.toFixed(4)},1)`;
     setStyle(linksText, 'filter', 'lFilter', withFlash(fmtBlur(blur2, p2), linksText));
     setStyle(linksText, 'transform', 'lTrans', tiltTransform);
     setStyle(linksText, 'opacity', 'lOp', p2.toFixed(4));
