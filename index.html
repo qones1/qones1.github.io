@@ -575,7 +575,7 @@ html, body {
     </section>
 </div>
 <div class="nav-arrow-wrap" id="navArrowWrap"><span class="arrow" id="navArrow">↓</span></div>
-<div class="bottom-text" id="bottomText"><span class="bt-left">KHVOIDO |</span><span class="bt-center">hzzz.fun</span><span class="bt-right">| 2027</span></div>
+<div class="bottom-text" id="bottomText"><span class="bt-left">OKAK |</span><span class="bt-center">hzzz.fun</span><span class="bt-right">| 2027</span></div>
 <script>
 (() => {
 'use strict';
@@ -1634,8 +1634,8 @@ const autoCurve = t => {
     return Math.max(0, (strictAcceleratingCurve(t) - from) / (1 - from));
 };
 const ARROW_SLOW = 1.5, ARROW_MS = 1200;
-const arrowSpam = { page: 0, flips: [], until: 0, spin: 0 };
-const arrowFly = { t: 0, auto: true, from: 0, to: 0, start: 0 };
+const arrowSpam = { page: 0, flips: [], until: 0, spin: 0, spinV: 0, turn: null, dock: 0 };
+const arrowFly = { t: 0, v: 0, auto: true, from: 0, to: 0, start: 0 };
 
 function stepWarmup(now, rawMs) {
     if (warm.done) return;
@@ -2240,6 +2240,7 @@ function tick(now) {
     const uMotion = Math.max(Math.min(1.0, motionEnergy), pager.speed);
 
     if (state.introStarted) {
+
         const rate = warm.done ? Math.max(0.35, 1 - introP) / 1.1 : (1 - introP) / 1.5;
         introP = Math.min(1, introP + Math.min(dt, 0.034) * rate);
         if (!state.autoActive && !state.autoDone && warm.done && introP >= 0.42) {
@@ -2254,6 +2255,7 @@ function tick(now) {
     if (state.autoActive && !state.autoDone) {
         const progress = state.introStarted ? Math.min(AUTO_LEAD + Math.max(now - state.autoStart, 0) / SCROLL_DURATION, 1) : 0;
         const u = Math.max(0, Math.min((now - state.autoStart + AUTO_LEAD * SCROLL_DURATION - (SCROLL_DURATION - 1000)) / 1700, 1));
+
         if (!reduceMotion) introBounce = u * u * Math.pow(1 - u, 3) / 0.03456;
         virtualScrollY = cachedTargetY * (autoCurve(progress) + introBounce * 0.03);
         if (progress >= 1 && u >= 1) {
@@ -2287,9 +2289,9 @@ function tick(now) {
     if (scrollY < vh) {
         const rawP = Math.max(0, Math.min(scrollY / (vh * 0.76), 1));
         const p = rawP * rawP * (3.0 - 2.0 * rawP);
-        const tBlur = Math.pow(p, 1.35) * 8 + introTextBlur;
+        const tBlur = Math.pow(p, 1.35) * 14 + introTextBlur;
         const scale = 1 + p * 0.18;
-        const tOp = Math.pow(Math.max(0, 1 - p / 0.6), 1.4) * introEase;
+        const tOp = Math.max(0, 1 - Math.pow(p, 1.15) * 0.96) * introEase;
         exitMix += ((state.autoDone ? 1 : 0) - exitMix) * 0.14;
         const exitT = Math.max(0, Math.min(scrollY / vh, 1));
         const textExtra = Math.max(0, cachedHeroMetrics.textBottom - vh * 0.34) * (exitT * exitT * exitT * exitMix);
@@ -2308,35 +2310,41 @@ function tick(now) {
     if (state.autoDone && (dragging || pager.page !== 1)) arrowFly.auto = false;
     if (pager.page !== arrowSpam.page) {
         arrowSpam.page = pager.page;
-        arrowSpam.flips = arrowSpam.flips.filter(t => now - t < 1400);
+        arrowSpam.flips = arrowSpam.flips.filter(t => now - t < 1100);
         arrowSpam.flips.push(now);
-        if (arrowSpam.flips.length >= 3) arrowSpam.until = now + 800;
+        if (arrowSpam.flips.length >= 2 && !arrowFly.auto) {
+            if (now >= arrowSpam.until) arrowSpam.dock = 1 - Math.round(arrowFly.t);
+            arrowSpam.until = now + 900;
+        }
     }
     const spamming = !arrowFly.auto && now < arrowSpam.until;
-    if (spamming) {
-        arrowSpam.spin += dt * 380;
-        arrowFly.to = -1;
+    const step = Math.min(dt, 0.034);
+    if (arrowFly.auto) {
+        const at = state.autoStart ? AUTO_LEAD + (now - state.autoStart) / (SCROLL_DURATION * ARROW_SLOW) : 0;
+        const next = autoCurve(at);
+        arrowFly.v = (next - arrowFly.t) / Math.max(step, 0.001);
+        arrowFly.t = next;
+        if (at >= 1) arrowFly.auto = false;
     } else {
-        arrowSpam.spin += (Math.round(arrowSpam.spin / 360) * 360 - arrowSpam.spin) * (1 - Math.exp(-dt * 4));
+        const goal = spamming ? arrowSpam.dock : (dragging ? pageT : pager.page);
+        const w = dragging && !spamming ? 7 : 4.5;
+        arrowFly.v += (w * w * (goal - arrowFly.t) - 2 * w * arrowFly.v) * step;
+        arrowFly.v = Math.max(-1.5, Math.min(1.5, arrowFly.v));
+        arrowFly.t += arrowFly.v * step;
     }
     if (spamming) {
-    } else if (arrowFly.auto) {
-        const at = state.autoStart ? AUTO_LEAD + (now - state.autoStart) / (SCROLL_DURATION * ARROW_SLOW) : 0;
-        arrowFly.t = autoCurve(at);
-        arrowFly.to = 1;
-        arrowFly.from = 1;
-        if (at >= 1) arrowFly.auto = false;
-    } else if (dragging) {
-        arrowFly.t += (pageT - arrowFly.t) * (1 - Math.exp(-dt * 14));
-        arrowFly.to = -1;
-    } else {
-        if (arrowFly.to !== pager.page) {
-            arrowFly.from = arrowFly.t;
-            arrowFly.to = pager.page;
-            arrowFly.start = now;
+        arrowSpam.turn = null;
+        arrowSpam.spinV += (170 - arrowSpam.spinV) * (1 - Math.exp(-step * 3));
+        arrowSpam.spin += arrowSpam.spinV * step;
+    } else if (arrowSpam.spin || arrowSpam.spinV) {
+        if (arrowSpam.turn === null) arrowSpam.turn = Math.ceil((arrowSpam.spin + arrowSpam.spinV * 0.4) / 360) * 360;
+        arrowSpam.spinV += (12.25 * (arrowSpam.turn - arrowSpam.spin) - 7 * arrowSpam.spinV) * step;
+        arrowSpam.spinV = Math.min(arrowSpam.spinV, 220);
+        arrowSpam.spin += arrowSpam.spinV * step;
+        if (Math.abs(arrowSpam.turn - arrowSpam.spin) < 0.3 && Math.abs(arrowSpam.spinV) < 3) {
+            arrowSpam.spin = arrowSpam.spinV = 0;
+            arrowSpam.turn = null;
         }
-        const k = Math.min((now - arrowFly.start) / ARROW_MS, 1);
-        arrowFly.t = arrowFly.from + (arrowFly.to - arrowFly.from) * k * k * (3 - 2 * k);
     }
     const rawArrowT = arrowFly.t;
     if (rawArrowT > 0.015 && rawArrowT < 0.985) {
@@ -2546,6 +2554,7 @@ if (document.fonts && document.fonts.addEventListener) {
 function beginIntro() {
     precalculateLayoutMetrics();
     resize();
+
     gl.bindVertexArray(quadVAO);
     for (let t = perfTier; t >= 0; t--) {
         gl.useProgram(buildTierProgramSync(t).prog);
