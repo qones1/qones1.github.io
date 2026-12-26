@@ -412,9 +412,11 @@ html, body {
     bottom: clamp(18px, 3vh, 36px);
     left: 50%;
     transform: translate3d(-50%, 16px, 0);
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    display: flex;
+    justify-content: center;
     align-items: center;
+    width: max-content;
+    padding-left: var(--bt-ls);
     column-gap: clamp(8px, 1.8vw, 14px);
     opacity: 0;
     filter: blur(5px);
@@ -441,7 +443,6 @@ html, body {
 .bottom-text .bt-center {
     justify-self: center;
     text-align: center;
-    padding-left: var(--bt-ls);
 }
 .bottom-text .bt-right {
     justify-self: start;
@@ -518,6 +519,10 @@ html, body {
     mask-image: linear-gradient(108deg, #000 45.5%, rgba(0,0,0,0.42) 50%, #000 54.5%);
 }
 .glint::before {
+    opacity: var(--fx, 1);
+    visibility: var(--fxv, visible);
+    transition: opacity 2.4s ease, filter 2.4s ease, visibility 2.4s;
+    filter: blur(0);
     content: attr(data-g);
     position: absolute;
     top: -16px;
@@ -529,6 +534,8 @@ html, body {
     -webkit-mask-image: linear-gradient(108deg, transparent 45.5%, #000 50%, transparent 54.5%);
     mask-image: linear-gradient(108deg, transparent 45.5%, #000 50%, transparent 54.5%);
 }
+#scroller:not(.glints-on) .glint::before { opacity: 0; visibility: hidden; filter: blur(6px); }
+#scroller:not(.glints-on) .glint > .gt { -webkit-mask-image: none; mask-image: none; }
 .no-gl, .no-gl body { overflow: auto; height: auto; touch-action: auto; }
 .no-gl #fadeOverlay { display: none; }
 .no-gl .container { height: auto; overflow: visible; }
@@ -568,7 +575,7 @@ html, body {
     </section>
 </div>
 <div class="nav-arrow-wrap" id="navArrowWrap"><span class="arrow" id="navArrow">↓</span></div>
-<div class="bottom-text" id="bottomText"><span class="bt-left">paycheck |</span><span class="bt-center">hzzz.fun</span><span class="bt-right">| 2027</span></div>
+<div class="bottom-text" id="bottomText"><span class="bt-left">KHVOIDO |</span><span class="bt-center">hzzz.fun</span><span class="bt-right">| 2027</span></div>
 <script>
 (() => {
 'use strict';
@@ -578,7 +585,7 @@ const TWO_PI = Math.PI * 2.0;
 const HOURS_12 = 43200000;
 const SCROLL_DURATION = 3600;
 const INTRO_DURATION = 1450;
-const BOTTOM_ENTER_DURATION = 680;
+const BOTTOM_ENTER_DURATION = 1000;
 const BOTTOM_LEAD_MS = 450;
 const MAX_OFFSET = 0.175;
 const SEGMENTS_PER_LOOP = 6;
@@ -774,10 +781,10 @@ function applyGlintMarkup() {
 linksContentEl.addEventListener('click', e => {
     const a = e.target.closest('a');
     if (!a) return;
-    a.classList.remove('flash-link');
-    void a.offsetWidth;
-    a.classList.add('flash-link');
-    setTimeout(() => a.classList.remove('flash-link'), 600);
+    if (!a.classList.contains('flash-link')) {
+        a.classList.add('flash-link');
+        setTimeout(() => a.classList.remove('flash-link'), 600);
+    }
     if (a.hasAttribute('data-copy')) {
         e.preventDefault();
         copyToClipboard(a.getAttribute('data-copy')).then(() => {
@@ -1618,6 +1625,70 @@ let smoothScrollP = 0;
 let virtualScrollY = 0;
 let lastGamma = null, lastBeta = null;
 let glintTarget = 50, glintX = 50, glintCached = '';
+let introBounce = 0;
+let introP = 0;
+const warm = { done: false, skip: 8, samples: [], last: 0, tries: 0 };
+const AUTO_LEAD = 0.2;
+const autoCurve = t => {
+    const from = strictAcceleratingCurve(AUTO_LEAD);
+    return Math.max(0, (strictAcceleratingCurve(t) - from) / (1 - from));
+};
+const ARROW_SLOW = 1.5, ARROW_MS = 1200;
+const arrowSpam = { page: 0, flips: [], until: 0, spin: 0 };
+const arrowFly = { t: 0, auto: true, from: 0, to: 0, start: 0 };
+
+function stepWarmup(now, rawMs) {
+    if (warm.done) return;
+    const elapsed = now - pageStart;
+    if (warm.skip > 0) warm.skip--;
+    else if (rawMs < 250) warm.samples.push(rawMs);
+    if (elapsed < 2600) {
+        if (elapsed < 700 || warm.samples.length < 24) return;
+        const median = warm.samples.slice().sort((a, b) => a - b)[warm.samples.length >> 1];
+        const helps = !warm.last || median < warm.last * 0.92;
+        if (median > 21 && helps && warm.tries < 3) {
+            warm.tries++;
+            warm.last = median;
+            warm.samples.length = 0;
+            warm.skip = 6;
+            gov.pending = now;
+            return;
+        }
+    }
+    warm.done = true;
+    gov.lastChange = now;
+}
+let sweepStart = 0, sweepDone = reduceMotion;
+const GLINT_FROM = 100, SWEEP_MS = 3200;
+
+const FX_STEPS = [1, 1, 0.55, 0.2, 0];
+const BLUR_STEPS = [1, 0.95, 0.75, 0.55, 0.35];
+let blurK = 1;
+function applyFx() {
+    const fx = FX_STEPS[Math.min(gov.steps, 4)];
+    scroller.style.setProperty('--fx', fx);
+    scroller.style.setProperty('--fxv', fx ? 'visible' : 'hidden');
+}
+
+const ghost = document.createElement('canvas');
+ghost.setAttribute('aria-hidden', 'true');
+ghost.style.cssText = 'position:fixed;top:0;left:0;pointer-events:none;opacity:0';
+ghost.style.zIndex = getComputedStyle(canvas).zIndex;
+canvas.after(ghost);
+function captureGhost() {
+    const g = ghost.getContext('2d');
+    if (!g) return;
+    ghost.width = canvas.width;
+    ghost.height = canvas.height;
+    ghost.style.width = canvas.style.width;
+    ghost.style.height = canvas.style.height;
+    g.drawImage(canvas, 0, 0);
+    ghost.style.transition = 'none';
+    ghost.style.opacity = '1';
+    void ghost.offsetWidth;
+    ghost.style.transition = 'opacity .9s ease';
+    requestAnimationFrame(() => { ghost.style.opacity = '0'; });
+}
 
 const MAX_BLUR_SAMPLES = 32;
 const gov = {
@@ -1631,8 +1702,10 @@ const gov = {
     fastStreak: 0,
     lastChange: 0,
     recoveries: 0,
+    steps: 0,
     record(now, rawMs) {
         if (!state.introStarted || document.hidden || rawMs <= 0 || rawMs > 250) return;
+        if (!warm.done || (state.autoActive && !state.autoDone)) return;
         if (now - pageStart < 1400) return;
 
         if (rawMs >= 6.0 && rawMs < this.minMs * 1.05) {
@@ -1657,15 +1730,17 @@ const gov = {
                     if (this.samples[i] > slowThresh) slowCount++;
                 }
                 if (slowCount >= this.count * 0.55) {
-                    this.degrade(now);
+                    this.pending = now;
                 }
             }
-        } else if (this.ema < this.targetMs * 0.92) {
+        } else if (this.ema < this.targetMs * 1.04) {
             this.slowStreak = Math.max(0, this.slowStreak - 2);
             this.fastStreak++;
             if (this.fastStreak >= 360 && this.recoveries < 2 && dprScale < (perfTier === 2 ? 1.0 : 0.88)) {
                 dprScale = Math.min(perfTier === 2 ? 1.0 : 0.88, dprScale + 0.08);
                 this.recoveries++;
+                this.steps = Math.max(0, this.steps - 1);
+                applyFx();
                 this.fastStreak = 0;
                 this.lastChange = now;
                 resize();
@@ -1679,6 +1754,9 @@ const gov = {
         this.slowStreak = 0;
         this.fastStreak = 0;
         this.lastChange = now;
+        this.steps = Math.min(this.steps + 1, 5);
+        applyFx();
+        if (dprScale > 0.52) captureGhost();
         if (dprScale > 0.78 && perfTier === 2) {
             dprScale = 0.82;
             resize();
@@ -1724,6 +1802,7 @@ function addParallaxDelta(dx, dy, sens) {
     }
 }
 
+const PAGER_TIME = 0.66;
 const pager = { pos: 0, vel: 0, target: 0, page: 0, drag: null, moved: false, wheel: 0, wheelTime: 0, lock: false, speed: 0, over: 0, tilt: 0, tiltVel: 0, force: 0 };
 let exitMix = 0;
 let width = 1, height = 1;
@@ -1807,6 +1886,9 @@ const bounded = raw => raw < 0 ? rubber(raw, cachedVh) : (raw > cachedVh ? cache
 
 function takeOver() {
     if (state.autoDone) return;
+    introBounce = 0;
+    arrowFly.auto = false;
+    arrowFly.to = -1;
     state.autoDone = true;
     pager.pos = virtualScrollY;
     pager.vel = 0;
@@ -1976,19 +2058,26 @@ function getTextParent(el) {
     return el.closest('.hero-text, .links-block, .bottom-text');
 }
 
+const flashes = new Map();
 function triggerFlash(target) {
-    const textEl = getTextParent(target);
-    if (textEl) {
-        textEl.classList.remove('flash-text');
-        void textEl.offsetWidth;
-        textEl.classList.add('flash-text');
-        setTimeout(() => textEl.classList.remove('flash-text'), 1000);
-    } else {
-        canvas.classList.remove('flash-bg');
-        void canvas.offsetWidth;
-        canvas.classList.add('flash-bg');
-        setTimeout(() => canvas.classList.remove('flash-bg'), 1000);
-    }
+    const el = getTextParent(target) || canvas;
+    const f = flashes.get(el) || { e: 0, until: 0 };
+    f.until = performance.now() + 650;
+    flashes.set(el, f);
+}
+function stepFlashes(now, dt) {
+    flashes.forEach((f, el) => {
+        const goal = now < f.until ? 1 : 0;
+        f.e += (goal - f.e) * (1 - Math.exp(-dt * (goal ? 6 : 1.7)));
+        const gone = !goal && f.e < 0.01;
+        if (el === canvas) canvas.style.filter = gone ? '' : withFlash('none', canvas, 3, 0.25);
+        if (gone) flashes.delete(el);
+    });
+}
+function withFlash(base, el, blur = 2, light = 0.3) {
+    const f = flashes.get(el);
+    if (!f || f.e < 0.01) return base;
+    return `${base === 'none' ? '' : base + ' '}blur(${(f.e * blur).toFixed(2)}px) brightness(${(1 + f.e * light).toFixed(3)})`;
 }
 
 let lastTapTime = 0;
@@ -2015,8 +2104,8 @@ function stepPager(now, dt) {
     }
     const velEnergy = Math.min(1, Math.abs(pager.vel) / 2800);
     pager.force += (Math.max(velEnergy, pager.force * 0.92) - pager.force) * Math.min(1, dt * 6);
-    const zeta = reduceMotion ? 1 : (0.78 - pager.force * 0.17);
-    const k = 62, c = 2 * Math.sqrt(k) * zeta;
+    const zeta = reduceMotion ? 1 : (0.82 - pager.force * 0.09);
+    const k = 62 * PAGER_TIME * PAGER_TIME, c = 2 * Math.sqrt(k) * zeta;
     for (let left = dt; left > 0; left -= 0.008) {
         const h = Math.min(left, 0.008);
         pager.vel += (k * (target - pager.pos) - c * pager.vel) * h;
@@ -2062,8 +2151,9 @@ function setStyle(el, prop, key, val) {
 }
 
 function fmtBlur(px, op) {
-    if (op <= 0.002 || perfTier === 0) return 'none';
-    const q = perfTier === 1 ? Math.round(px * 2) * 0.5 : Math.round(px * 4) * 0.25;
+    if (op <= 0.002) return 'none';
+    px *= blurK;
+    const q = perfTier < 2 ? Math.round(px * 2) * 0.5 : Math.round(px * 4) * 0.25;
     return q > 0.15 ? `blur(${q}px)` : 'none';
 }
 
@@ -2079,6 +2169,9 @@ function tick(now) {
 
     pollPendingShaders();
     gov.record(now, rawMs);
+    stepFlashes(now, dt);
+    if (state.introStarted) stepWarmup(now, rawMs);
+    blurK += (BLUR_STEPS[Math.min(gov.steps, 4)] - blurK) * Math.min(1, dt * 2);
 
     const slowT = time * 0.8;
     const autoBass = 0.22 + 0.12 * Math.sin(slowT * 1.3) + 0.08 * Math.cos(slowT * 2.1);
@@ -2146,16 +2239,26 @@ function tick(now) {
     motionEnergy += (curSpeed * 0.6875 - motionEnergy) * 0.2;
     const uMotion = Math.max(Math.min(1.0, motionEnergy), pager.speed);
 
-    const introElapsed = state.introStarted ? Math.max(0, now - pageStart) : 0;
-    const introEase = smoothIntroCurve(Math.min(introElapsed / INTRO_DURATION, 1));
+    if (state.introStarted) {
+        const rate = warm.done ? Math.max(0.35, 1 - introP) / 1.1 : (1 - introP) / 1.5;
+        introP = Math.min(1, introP + Math.min(dt, 0.034) * rate);
+        if (!state.autoActive && !state.autoDone && warm.done && introP >= 0.42) {
+            state.autoActive = true;
+            state.autoStart = now;
+        }
+    }
+    const introEase = smoothIntroCurve(introP);
     const vh = cachedVh;
     const prevScrollY = virtualScrollY;
 
     if (state.autoActive && !state.autoDone) {
-        const progress = state.introStarted ? Math.min(Math.max(now - state.autoStart, 0) / SCROLL_DURATION, 1) : 0;
-        virtualScrollY = cachedTargetY * strictAcceleratingCurve(progress);
-        if (progress >= 1) {
+        const progress = state.introStarted ? Math.min(AUTO_LEAD + Math.max(now - state.autoStart, 0) / SCROLL_DURATION, 1) : 0;
+        const u = Math.max(0, Math.min((now - state.autoStart + AUTO_LEAD * SCROLL_DURATION - (SCROLL_DURATION - 1000)) / 1700, 1));
+        if (!reduceMotion) introBounce = u * u * Math.pow(1 - u, 3) / 0.03456;
+        virtualScrollY = cachedTargetY * (autoCurve(progress) + introBounce * 0.03);
+        if (progress >= 1 && u >= 1) {
             state.autoDone = true;
+            introBounce = 0;
             pager.page = 1;
             pager.pos = pager.target = cachedTargetY;
         }
@@ -2176,7 +2279,7 @@ function tick(now) {
 
     setStyle(vignetteOverlay, 'opacity', 'vigOp', (1.0 - smoothScrollP * 0.78).toFixed(3));
 
-    const introTextY = (1 - introEase) * 22;
+    const introTextY = Math.pow(1 - introP, 1.5) * 34;
     const introTextBlur = (1 - introEase) * 10;
     const introArrowY = (1 - introEase) * 26;
     const introArrowBlur = (1 - introEase) * 7;
@@ -2184,15 +2287,15 @@ function tick(now) {
     if (scrollY < vh) {
         const rawP = Math.max(0, Math.min(scrollY / (vh * 0.76), 1));
         const p = rawP * rawP * (3.0 - 2.0 * rawP);
-        const tBlur = Math.pow(p, 1.35) * 14 + introTextBlur;
-        const scale = 1 + p * 0.12;
-        const tOp = Math.max(0, 1 - Math.pow(p, 1.15) * 0.96) * introEase;
+        const tBlur = Math.pow(p, 1.35) * 8 + introTextBlur;
+        const scale = 1 + p * 0.18;
+        const tOp = Math.pow(Math.max(0, 1 - p / 0.6), 1.4) * introEase;
         exitMix += ((state.autoDone ? 1 : 0) - exitMix) * 0.14;
         const exitT = Math.max(0, Math.min(scrollY / vh, 1));
         const textExtra = Math.max(0, cachedHeroMetrics.textBottom - vh * 0.34) * (exitT * exitT * exitT * exitMix);
         const heroTranslateY = -scrollY * (scrollY < 0 ? 0.8 : 0.34) - textExtra + introTextY;
-        const heroStretch = 1 + pager.speed * 0.22 + pager.over * 0.5;
-        setStyle(heroText, 'filter', 'hFilter', fmtBlur(tBlur, tOp));
+        const heroStretch = 1 + pager.speed * 0.33 + pager.over * 0.75;
+        setStyle(heroText, 'filter', 'hFilter', withFlash(fmtBlur(tBlur, tOp), heroText));
         setStyle(heroText, 'transform', 'hTrans', `translate3d(0,${heroTranslateY.toFixed(2)}px,0) scale3d(${(scale * 1.08).toFixed(4)},${(scale * heroStretch).toFixed(4)},1)`);
         setStyle(heroText, 'opacity', 'hOp', tOp.toFixed(4));
     } else {
@@ -2200,7 +2303,42 @@ function tick(now) {
         setStyle(heroText, 'opacity', 'hOp', '0');
     }
 
-    const rawArrowT = Math.max(0, Math.min(scrollY / vh, 1));
+    const pageT = Math.max(0, Math.min(scrollY / vh, 1));
+    const dragging = pager.drag && pager.drag.active;
+    if (state.autoDone && (dragging || pager.page !== 1)) arrowFly.auto = false;
+    if (pager.page !== arrowSpam.page) {
+        arrowSpam.page = pager.page;
+        arrowSpam.flips = arrowSpam.flips.filter(t => now - t < 1400);
+        arrowSpam.flips.push(now);
+        if (arrowSpam.flips.length >= 3) arrowSpam.until = now + 800;
+    }
+    const spamming = !arrowFly.auto && now < arrowSpam.until;
+    if (spamming) {
+        arrowSpam.spin += dt * 380;
+        arrowFly.to = -1;
+    } else {
+        arrowSpam.spin += (Math.round(arrowSpam.spin / 360) * 360 - arrowSpam.spin) * (1 - Math.exp(-dt * 4));
+    }
+    if (spamming) {
+    } else if (arrowFly.auto) {
+        const at = state.autoStart ? AUTO_LEAD + (now - state.autoStart) / (SCROLL_DURATION * ARROW_SLOW) : 0;
+        arrowFly.t = autoCurve(at);
+        arrowFly.to = 1;
+        arrowFly.from = 1;
+        if (at >= 1) arrowFly.auto = false;
+    } else if (dragging) {
+        arrowFly.t += (pageT - arrowFly.t) * (1 - Math.exp(-dt * 14));
+        arrowFly.to = -1;
+    } else {
+        if (arrowFly.to !== pager.page) {
+            arrowFly.from = arrowFly.t;
+            arrowFly.to = pager.page;
+            arrowFly.start = now;
+        }
+        const k = Math.min((now - arrowFly.start) / ARROW_MS, 1);
+        arrowFly.t = arrowFly.from + (arrowFly.to - arrowFly.from) * k * k * (3 - 2 * k);
+    }
+    const rawArrowT = arrowFly.t;
     if (rawArrowT > 0.015 && rawArrowT < 0.985) {
         if (!arrowState.active) {
             arrowState.active = true;
@@ -2216,23 +2354,23 @@ function tick(now) {
     const idleFactor = Math.max(0, 1 - Math.sin(rawArrowT * Math.PI) * 1.6);
     const bobPhase = reduceMotion ? 0 : Math.sin(time * 2.5);
     const bobY = bobPhase * 6 * (rawArrowT > 0.5 ? -1 : 1) * idleFactor;
-    const arrowOp = introEase * (0.28 + 0.18 * (0.5 + 0.5 * bobPhase) * idleFactor + 0.16 * Math.sin(rawArrowT * Math.PI));
+    const arrowOp = introEase * (0.28 + 0.18 * (0.5 + 0.5 * bobPhase) * idleFactor + 0.16 * Math.sin(rawArrowT * Math.PI) + bottomBoost * 0.32);
     const arrowBlur = introArrowBlur + Math.sin(rawArrowT * Math.PI) * 0.8;
     setStyle(navArrowWrap, 'filter', 'aFilter', fmtBlur(arrowBlur, arrowOp));
     setStyle(navArrowWrap, 'transform', 'aTrans', `translate3d(-50%,${(baseArrowY + introArrowY + bobY).toFixed(2)}px,0)`);
     setStyle(navArrowWrap, 'opacity', 'aOp', arrowOp.toFixed(4));
-    setStyle(navArrow, 'transform', 'aRot', `rotate(${(arrowState.dir * 180 * easedArrowT).toFixed(2)}deg)`);
+    setStyle(navArrow, 'transform', 'aRot', `rotate(${(arrowState.dir * 180 * easedArrowT + arrowSpam.spin).toFixed(2)}deg)`);
 
     const rawP2 = Math.min(Math.max(0, (scrollY - vh * 0.22) / (vh * 0.78)), 1);
     const p2 = rawP2 * rawP2 * (3.0 - 2.0 * rawP2);
     const blur2 = (1 - p2) * 12;
-    const scale2 = (0.88 + p2 * 0.12) * linksFitScale;
+    const scale2 = (0.85 + p2 * 0.15) * linksFitScale;
     let tiltDeg = 0, tiltScale = 1;
-    if (!reduceMotion && state.autoDone) {
-        const targetTilt = Math.max(-10.5, Math.min(10.5,
+    if (!reduceMotion && state.introStarted) {
+        const targetTilt = !state.autoDone ? introBounce * 7 : Math.max(-10.5, Math.min(10.5,
             ((pager.drag && pager.drag.active) ? overSigned * 32 : 0) + overSigned * 26 + (pager.vel / Math.max(vh, 1)) * 2.1
         ));
-        const tk = 130, tc = 2 * Math.sqrt(tk) * 0.72;
+        const tk = 80, tc = 2 * Math.sqrt(tk) * 0.85;
         for (let left = Math.min(dt, 0.05); left > 0; left -= 0.008) {
             const h = Math.min(left, 0.008);
             pager.tiltVel += (tk * (targetTilt - pager.tilt) - tc * pager.tiltVel) * h;
@@ -2241,27 +2379,25 @@ function tick(now) {
         if (Math.abs(targetTilt) < 0.02 && Math.abs(pager.tilt) < 0.03 && Math.abs(pager.tiltVel) < 0.05) {
             pager.tilt = pager.tiltVel = 0;
         }
-        tiltDeg = pager.tilt;
+        tiltDeg = pager.tilt * 1.25;
         tiltScale = 1 + Math.abs(tiltDeg) * 0.0032;
     }
-    const sy2 = scale2 * tiltScale * (1 + pager.speed * 0.06 + pager.over * 0.36);
+    const sy2 = scale2 * tiltScale * (1 + pager.speed * 0.075 + pager.over * 0.45 + (state.autoDone ? 0 : introBounce * 0.035));
     const sx2 = scale2 * (1 + Math.abs(tiltDeg) * 0.0018);
     const tiltTransform = Math.abs(tiltDeg) > 0.02
         ? `perspective(900px) rotateX(${tiltDeg.toFixed(2)}deg) translate3d(0,${(tiltDeg * 0.35).toFixed(2)}px,0) scale3d(${sx2.toFixed(4)},${sy2.toFixed(4)},1)`
         : `translate3d(0,0,0) scale3d(${sx2.toFixed(4)},${sy2.toFixed(4)},1)`;
-    setStyle(linksText, 'filter', 'lFilter', fmtBlur(blur2, p2));
+    setStyle(linksText, 'filter', 'lFilter', withFlash(fmtBlur(blur2, p2), linksText));
     setStyle(linksText, 'transform', 'lTrans', tiltTransform);
     setStyle(linksText, 'opacity', 'lOp', p2.toFixed(4));
 
     if (reduceMotion) {
-        setStyle(bottomText, 'filter', 'bFilter', 'none');
+        setStyle(bottomText, 'filter', 'bFilter', withFlash('none', bottomText));
         setStyle(bottomText, 'transform', 'bTrans', 'translate3d(-50%,0,0)');
         setStyle(bottomText, 'opacity', 'bOp', '0.40');
     } else {
         const autoElapsed = state.autoStart ? Math.max(0, now - state.autoStart) : 0;
-        if (!state.bottomStarted && state.introStarted && (
-            (state.autoActive && !state.autoDone && autoElapsed >= SCROLL_DURATION - BOTTOM_LEAD_MS) || state.autoDone
-        )) {
+        if (!state.bottomStarted && state.introStarted) {
             state.bottomStarted = true;
             state.bottomStart = now;
         }
@@ -2272,14 +2408,25 @@ function tick(now) {
         bottomBoost += (targetBoost - bottomBoost) * (1 - Math.exp(-dt * (targetBoost > bottomBoost ? 4.2 : 1.6)));
         if (bottomBoost < 0.002 && targetBoost === 0) bottomBoost = 0;
         const btOp = Math.pow(btEase, 1.35) * (0.40 + bottomBoost * 0.24);
-        setStyle(bottomText, 'filter', 'bFilter', fmtBlur((1 - btEase) * 5, btOp));
+        setStyle(bottomText, 'filter', 'bFilter', withFlash(fmtBlur((1 - btEase) * 5, btOp), bottomText));
         setStyle(bottomText, 'transform', 'bTrans', `translate3d(-50%,${((1 - btEase) * 16).toFixed(2)}px,0)`);
         setStyle(bottomText, 'opacity', 'bOp', btOp.toFixed(4));
     }
 
-    if (Math.abs(glintTarget - glintX) > 0.2) {
-        glintX += (glintTarget - glintX) * 0.05;
-        const val = (Math.round(glintX * 4) * 0.25) + '%';
+    if (!sweepStart && state.autoDone && virtualScrollY > vh * 0.9) {
+        sweepStart = now;
+        scroller.classList.add('glints-on');
+    }
+    let sweep = 1;
+    if (!sweepDone) {
+        const t = sweepStart ? Math.min((now - sweepStart) / SWEEP_MS, 1) : 0;
+        sweep = t * t * t * (t * (t * 6 - 15) + 10);
+        sweepDone = t >= 1;
+    }
+    if (gov.steps < 4) {
+        if (Math.abs(glintTarget - glintX) > 0.2) glintX += (glintTarget - glintX) * 0.05;
+        const pos = GLINT_FROM + (glintX - GLINT_FROM) * sweep;
+        const val = (Math.round(pos * 4) * 0.25) + '%';
         if (val !== glintCached) {
             glintCached = val;
             scroller.style.setProperty('--gx', val);
@@ -2359,6 +2506,12 @@ function tick(now) {
     gl.bindVertexArray(quadVAO);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
+    if (gov.pending) {
+        const at = gov.pending;
+        gov.pending = 0;
+        gov.degrade(at);
+    }
+
     rafId = requestAnimationFrame(tick);
 }
 
@@ -2393,6 +2546,11 @@ if (document.fonts && document.fonts.addEventListener) {
 function beginIntro() {
     precalculateLayoutMetrics();
     resize();
+    gl.bindVertexArray(quadVAO);
+    for (let t = perfTier; t >= 0; t--) {
+        gl.useProgram(buildTierProgramSync(t).prog);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
     gl.flush();
     requestAnimationFrame(() => {
         requestAnimationFrame(startNow => {
@@ -2400,10 +2558,7 @@ function beginIntro() {
             lastTickTime = startNow;
             gov.lastChange = startNow;
             state.introStarted = true;
-            state.autoStart = startNow + 120;
-            state.autoActive = true;
             overlay.classList.add('hidden');
-            schedulePrewarm();
         });
     });
 }
