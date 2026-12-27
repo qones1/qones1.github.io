@@ -1892,9 +1892,9 @@ if (window.isNewYear && !reduceMotion) {
             while (this.flakes.length < activeTarget) this.flakes.push(this.spawn(true));
             window.hzzzFirst = state.autoDone && virtualScrollY < window.innerHeight * 0.12;
             if (!window.hzzzFirst) {
-                this.nextBurst = now + 500 + Math.random() * 1500;
+                this.nextBurst = now + 5000 + Math.random() * 5000;
             } else if (now >= this.nextBurst) {
-                this.nextBurst = now + 500 + Math.random() * 1500;
+                this.nextBurst = now + 5000 + Math.random() * 5000;
                 this.burst();
             }
             const c = this.ctx;
