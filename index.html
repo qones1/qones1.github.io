@@ -562,6 +562,34 @@ html, body {
     pointer-events: none;
 }
 :root, .ny-deco { color-scheme: only light !important; }
+#linksContent { position: relative; }
+#scroller #linksText.swapping .glint:not(a)::before { opacity: 1; visibility: visible; filter: none; transition: none; }
+@property --solid { syntax: '<number>'; inherits: false; initial-value: 0; }
+#linksContent a.glint > .gt {
+    -webkit-mask-image: linear-gradient(108deg, #000 45.5%, rgba(0,0,0,0.42) 50%, #000 54.5%), linear-gradient(rgb(0 0 0 / var(--solid)) 0 0);
+    mask-image: linear-gradient(108deg, #000 45.5%, rgba(0,0,0,0.42) 50%, #000 54.5%), linear-gradient(rgb(0 0 0 / var(--solid)) 0 0);
+    -webkit-mask-size: 300% 100%, 100% 100%;
+    mask-size: 300% 100%, 100% 100%;
+    -webkit-mask-position: var(--gx, 50%) 0, 0 0;
+    mask-position: var(--gx, 50%) 0, 0 0;
+    transition: --solid .9s ease;
+}
+#linksText.quiet #linksContent a.glint > .gt { --solid: 1; }
+#scroller #linksText.quiet a.glint::before { opacity: 0; transition: opacity .6s ease; }
+.swapping .glint.cut-new, .swapping .glint.cut-old {
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+    -webkit-mask-size: calc(100% + 48px) calc(100% + 48px); mask-size: calc(100% + 48px) calc(100% + 48px);
+    -webkit-mask-position: -24px -24px; mask-position: -24px -24px;
+    mask-clip: no-clip;
+}
+.swapping .glint.cut-new {
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--cut) - var(--soft)), transparent calc(var(--cut) + var(--soft)));
+    mask-image: linear-gradient(90deg, #000 calc(var(--cut) - var(--soft)), transparent calc(var(--cut) + var(--soft)));
+}
+.swapping .glint.cut-old {
+    -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--cut) - var(--soft)), #000 calc(var(--cut) + var(--soft)));
+    mask-image: linear-gradient(90deg, transparent calc(var(--cut) - var(--soft)), #000 calc(var(--cut) + var(--soft)));
+}
 .no-gl, .no-gl body { overflow: auto; height: auto; touch-action: auto; }
 .no-gl #fadeOverlay { display: none; }
 .no-gl .container { height: auto; overflow: visible; }
@@ -609,7 +637,7 @@ html, body {
 const LOG2E = 1.4426950408889634;
 const TWO_PI = Math.PI * 2.0;
 const HOURS_12 = 43200000;
-const SCROLL_DURATION = 4400;
+const SCROLL_DURATION = 4700;
 const INTRO_DURATION = 1450;
 const BOTTOM_ENTER_DURATION = 1000;
 const BOTTOM_LEAD_MS = 450;
@@ -889,6 +917,252 @@ function updateAdaptiveScale() {
     linksFitScale = Math.min(1.0, (vw * 0.88) / baseBlockWidth, (vh * 0.74) / baseBlockHeight);
 }
 
+const swap = { on: false, phase: '', from: '', to: '', goal: 1, t: 0, v: 0, p: 0.5, home: 0.5, lean: 0, leanV: 0, olds: [], news: [], ghost: null };
+const easeBoth = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+function langStrings(lang) {
+    return SITE_DATA.flatMap(block => [block.category[lang] || block.category.en, ...block.items.map(item => item[lang] || item.en)]);
+}
+function setRowText(row, text) {
+    if (row.text === text) return;
+    row.text = text;
+    row.el.dataset.g = text;
+    row.gt.textContent = text;
+    const lamp = row.el.querySelector(':scope > .lamp');
+    if (lamp) lamp.dataset.g = text;
+}
+const dust = { cv: null, g: null, list: [], cache: new Map(), dpr: 1 };
+
+window.hzzzDust = (x, y, color, alpha, lift = 1) => {
+    if (dust.list.length >= 4200) return;
+    dust.list.push({ x, y, color, alpha, vx: (Math.random() - 0.5) * 30,
+        vy: -(8 + Math.random() * 38) * lift, age: -Math.random() * 0.18, life: 0.6 + Math.random() * 0.9 });
+};
+
+function glyphDots(ch, font) {
+    const key = font + ch;
+    let dots = dust.cache.get(key);
+    if (dots) return dots;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = 64;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.scale(2, 2);
+    g.font = font;
+    g.textBaseline = 'middle';
+    g.fillStyle = '#fff';
+    g.fillText(ch, 4, 16);
+    const data = g.getImageData(0, 0, 64, 64).data;
+    dots = [];
+    for (let y = 0; y < 64; y += 2) {
+        for (let x = 0; x < 64; x += 2) {
+            if (data[(y * 64 + x) * 4 + 3] > 70) dots.push([x / 2 - 4, y / 2 - 16]);
+        }
+    }
+    dust.cache.set(key, dots);
+    return dots;
+}
+function glyphLayout(row) {
+    const node = row.gt.firstChild, range = document.createRange();
+    const text = node.textContent;
+    const box = row.gt.getBoundingClientRect();
+    const scale = box.width / row.gt.offsetWidth || 1;
+    const css = getComputedStyle(row.gt);
+    const upper = css.textTransform === 'uppercase';
+    const own = getComputedStyle(row.el);
+    const alpha = parseFloat(own.opacity) || 1;
+    return {
+        font: `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`,
+        color: own.color,
+        alpha,
+        list: [...text].map((ch, i) => {
+            range.setStart(node, i);
+            range.setEnd(node, i + 1);
+            const c = range.getBoundingClientRect();
+            return { ch: upper ? ch.toUpperCase() : ch, x: (c.left - box.left) / scale, y: (c.top + c.height / 2 - box.top) / scale };
+        })
+    };
+}
+function crumble(row, layout, from, to) {
+    const box = row.gt.getBoundingClientRect();
+    const scale = box.width / row.gt.offsetWidth || 1;
+    const max = gov.steps ? 1800 : 3200;
+    for (let i = from; i < to; i++) {
+        const c = layout.list[i];
+        if (!c || c.ch === ' ') continue;
+        const dots = glyphDots(c.ch, layout.font);
+        for (let k = 0; k < dots.length && dust.list.length < max; k += gov.steps ? 2 : 1) {
+            dust.list.push({
+                x: box.left + (c.x + dots[k][0] + Math.random() * 0.8) * scale,
+                y: box.top + (c.y + dots[k][1] + Math.random() * 0.8) * scale,
+                vx: 45 + Math.random() * 75,
+                vy: -16 - Math.random() * 46 + (Math.random() < 0.3 ? 50 : 0),
+                age: -Math.random() * 0.08,
+                life: 0.45 + Math.random() * 0.7,
+                alpha: layout.alpha,
+                color: layout.color
+            });
+        }
+    }
+}
+function stepDust(dt) {
+    if (!dust.list.length) {
+        if (dust.cv && dust.cv.style.display !== 'none') dust.cv.style.display = 'none';
+        return;
+    }
+    if (!dust.cv) {
+        dust.cv = document.createElement('canvas');
+        dust.cv.setAttribute('aria-hidden', 'true');
+        dust.cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6';
+        document.body.appendChild(dust.cv);
+        dust.g = dust.cv.getContext('2d');
+    }
+    dust.cv.style.display = 'block';
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(dust.cv.clientWidth * dpr), h = Math.round(dust.cv.clientHeight * dpr);
+    if (dust.cv.width !== w || dust.cv.height !== h) {
+        dust.cv.width = w;
+        dust.cv.height = h;
+    }
+    const g = dust.g, step = Math.min(dt, 0.034);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    let alive = 0;
+    for (const p of dust.list) {
+        p.age += step;
+        if (p.age >= p.life) continue;
+        dust.list[alive++] = p;
+        const t = Math.max(0, p.age) / p.life;
+        if (p.age > 0) {
+            p.vx += (Math.random() - 0.45) * 70 * step;
+            p.vy += ((Math.random() - 0.5) * 70 - 12) * step;
+            p.x += p.vx * step;
+            p.y += p.vy * step;
+        }
+        g.globalAlpha = p.alpha * (t < 0.35 ? 1 : 1 - Math.pow((t - 0.35) / 0.65, 1.6));
+        g.fillStyle = p.color;
+        const size = 1.15 * (1 - t * 0.35);
+        g.fillRect(p.x, p.y, size, size);
+    }
+    dust.list.length = alive;
+}
+
+function startLangSwap() {
+    if (swap.on) {
+        if (swap.phase !== 'return') swap.goal = currentLang === swap.to ? 1 : 0;
+        return;
+    }
+    const from = currentLang === 'ru' ? 'en' : 'ru';
+    if (reduceMotion || !state.autoDone) {
+        renderLinks(currentLang);
+        return;
+    }
+    const ghost = linksContentEl.cloneNode(true);
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.inert = true;
+    ghost.style.cssText = `position:absolute;margin:0;pointer-events:none;visibility:hidden;left:${linksContentEl.offsetLeft}px;top:${linksContentEl.offsetTop}px;width:${linksContentEl.offsetWidth}px`;
+    renderLinks(currentLang);
+    linksContentEl.after(ghost);
+    swap.ghost = ghost;
+    const collect = (root, name) => [...root.querySelectorAll('.divider, .link-label')].map(el => {
+        const gt = el.querySelector(':scope > .gt');
+        el.classList.add(name);
+        const row = { el, gt, w: el.offsetWidth, n: 0 };
+        row.glyphs = glyphLayout(row);
+        return row;
+    });
+    swap.olds = collect(ghost, 'cut-old');
+    swap.news = collect(linksContentEl, 'cut-new');
+    swap.olds.forEach(row => { row.el.style.visibility = 'visible'; });
+    linksText.style.setProperty('--soft', (gov.steps ? 9 : 14) + 'px');
+    const p = (((glintX % 100) + 100) % 100) / 100;
+    const seen = p > 0.17 && p < 0.83;
+    Object.assign(swap, { on: true, phase: seen ? 'exit' : 'sweep', from, to: currentLang, goal: 1, t: 0, v: 0, p,
+        home: p > 0.3 && p < 0.7 ? p : 0.5 });
+    glintTarget = glintX;
+    linksText.classList.add('swapping');
+    placeSwap(0.94);
+    if (!seen) linksText.classList.add('quiet');
+}
+function placeSwap(p) {
+    const move = (rows, lead) => {
+        for (const row of rows) {
+            const edge = (1.5 - 2 * p) * (row.w + 32) - 16 + lead;
+            row.el.style.setProperty('--cut', (edge + 24).toFixed(1) + 'px');
+            let n = 0;
+            while (n < row.glyphs.list.length && row.glyphs.list[n].x - 16 < edge) n++;
+            row.edge = n;
+        }
+    };
+    move(swap.olds, 28);
+    move(swap.news, -18);
+    for (const row of swap.olds) {
+        if (row.edge > row.n) crumble(row, row.glyphs, row.n, row.edge);
+        row.n = row.edge;
+    }
+    for (const row of swap.news) {
+        if (row.edge < row.n && !swap.goal) crumble(row, row.glyphs, row.edge, row.n);
+        row.n = row.edge;
+    }
+}
+function finishSweep() {
+    if (swap.goal === 0) renderLinks(swap.from);
+    swap.ghost.remove();
+    swap.ghost = null;
+    linksContentEl.querySelectorAll('.cut-new').forEach(el => {
+        el.classList.remove('cut-new');
+        el.style.removeProperty('--cut');
+    });
+    swap.olds = swap.news = [];
+}
+function stepSwap(dt) {
+    const step = Math.min(dt, 0.034);
+    const setGlint = p => scroller.style.setProperty('--gx', (p * 100).toFixed(2) + '%');
+    let lean = 0;
+    if (swap.on && swap.phase === 'exit') {
+        swap.t = Math.min(1, swap.t + step / 1.1);
+        const p = swap.p * (1 - easeBoth(swap.t));
+        setGlint(p);
+        lean = -(5.6 * (1 - Math.pow(1 - swap.t, 3)) + 1.6 * swap.t);
+        if (swap.t >= 1) {
+            swap.phase = 'sweep';
+            swap.t = 0;
+            linksText.classList.add('quiet');
+        }
+    } else if (swap.on && swap.phase === 'sweep') {
+        swap.v += ((swap.goal ? 1 : -1) / 1.9 - swap.v) * (1 - Math.exp(-step * 5));
+        swap.t = Math.max(0, Math.min(1, swap.t + swap.v * step));
+        const e = easeBoth(swap.t);
+        const p = 0.94 - 0.88 * e;
+        setGlint(p);
+        placeSwap(p);
+        lean = (e - 1) * 8 + 0.8 * Math.pow(Math.max(0, 1 - swap.t * 2.5), 2);
+        if (swap.t === swap.goal) {
+            finishSweep();
+            swap.phase = 'return';
+            swap.t = 0;
+        }
+    } else if (swap.on) {
+        swap.t = Math.min(1, swap.t + step / 1.6);
+        const start = swap.goal ? 1 : 0.94;
+        const at = start + (swap.home - start) * easeBoth(swap.t);
+        setGlint(at);
+        const stale = currentLang !== (swap.goal ? swap.to : swap.from);
+        if (stale || swap.t >= 1) {
+            swap.on = false;
+            glintX = glintTarget = at * 100;
+            glintCached = '';
+            if (stale) {
+                startLangSwap();
+            } else {
+                linksText.classList.remove('swapping', 'quiet');
+            }
+        }
+    }
+    swap.leanV += (30 * (lean - swap.lean) - 11 * swap.leanV) * step;
+    swap.lean += swap.leanV * step;
+    if (!swap.on && Math.abs(swap.lean) < 0.005 && Math.abs(swap.leanV) < 0.01) swap.lean = swap.leanV = 0;
+}
+
 function updateLangUI(lang, animate) {
     currentLang = lang === 'ru' ? 'ru' : 'en';
     document.documentElement.lang = currentLang;
@@ -908,16 +1182,7 @@ function updateLangUI(lang, animate) {
     try { localStorage.setItem('hzzz_lang', currentLang); } catch (e) {}
     clearTimeout(switchTimer);
     clearTimeout(enterTimer);
-    linksContentEl.classList.remove('enter');
-    linksContentEl.classList.add('switching');
-    switchTimer = setTimeout(() => {
-        renderLinks(currentLang);
-        requestAnimationFrame(() => {
-            linksContentEl.classList.remove('switching');
-            linksContentEl.classList.add('enter');
-            enterTimer = setTimeout(() => linksContentEl.classList.remove('enter'), 860);
-        });
-    }, 240);
+    startLangSwap();
 }
 
 langSwitchEl.addEventListener('click', e => {
@@ -1599,6 +1864,25 @@ if (window.isNewYear && !reduceMotion) {
             if (this.flakes.length > activeTarget) this.flakes.length = activeTarget;
             while (this.flakes.length < activeTarget) this.flakes.push(this.spawn(false));
         },
+        burst() {
+            const seen = this.flakes.filter(p => p.x > 0 && p.x < this.w && p.y > 0 && p.y < this.h && p.size > 8);
+            if (!seen.length) return;
+            const p = seen[Math.random() * seen.length | 0];
+            if (!this.dots) {
+                const data = this.sprites[0].getContext('2d').getImageData(0, 0, S, S).data;
+                this.dots = [];
+                for (let y = 0; y < S; y += 4) {
+                    for (let x = 0; x < S; x += 4) {
+                        if (data[(y * S + x) * 4 + 3] > 60) this.dots.push([x / S - 0.5, y / S - 0.5]);
+                    }
+                }
+            }
+            const step = Math.max(1, Math.round(this.dots.length / (p.size * 4)));
+            for (let i = 0; i < this.dots.length; i += step) {
+                window.hzzzDust(p.x + this.dots[i][0] * p.size, p.y + this.dots[i][1] * p.size, '#d7e8ff', (0.35 + p.z * 0.4) * 0.75);
+            }
+            Object.assign(p, this.spawn(true));
+        },
         step(now, dt, tier) {
             this.lean = (this.lean || 0) + (this.tilt - (this.lean || 0)) * (1 - Math.exp(-dt * 1.6));
             this.wind += (this.lean - this.wind) * (1 - Math.exp(-dt * 1.6));
@@ -1606,6 +1890,13 @@ if (window.isNewYear && !reduceMotion) {
             const growP = Math.min(1, Math.max(0, (now - this.nyStart) / 10000));
             const activeTarget = Math.round(this.startCount + (this.targetCount - this.startCount) * growP);
             while (this.flakes.length < activeTarget) this.flakes.push(this.spawn(true));
+            window.hzzzFirst = state.autoDone && virtualScrollY < window.innerHeight * 0.12;
+            if (!window.hzzzFirst) {
+                this.nextBurst = now + 500 + Math.random() * 1500;
+            } else if (now >= this.nextBurst) {
+                this.nextBurst = now + 500 + Math.random() * 1500;
+                this.burst();
+            }
             const c = this.ctx;
             c.clearRect(0, 0, this.w, this.h);
             const damp = Math.exp(-dt * 2);
@@ -1693,9 +1984,23 @@ let introBounce = 0;
 let introP = 0;
 const warm = { done: false, skip: 8, samples: [], last: 0, tries: 0 };
 const AUTO_LEAD = 0.2;
+const AUTO_SPEED = [[0, 0.16], [0.25, 0.2], [0.45, 1.5], [0.6, 2.7], [0.74, 1.6], [0.9, 0.22], [1, 0]];
+const AUTO_TABLE = (() => {
+    const table = [0];
+    let k = 0;
+    for (let i = 1; i <= 200; i++) {
+        const u = (i - 0.5) / 200;
+        while (u > AUTO_SPEED[k + 1][0]) k++;
+        const [u0, v0] = AUTO_SPEED[k], [u1, v1] = AUTO_SPEED[k + 1];
+        const m = (u - u0) / (u1 - u0);
+        table.push(table[i - 1] + v0 + (v1 - v0) * m * m * (3 - 2 * m));
+    }
+    return table.map(v => v / table[200]);
+})();
 const autoCurve = t => {
-    const from = strictAcceleratingCurve(AUTO_LEAD);
-    return Math.max(0, (strictAcceleratingCurve(t) - from) / (1 - from));
+    const u = Math.max(0, Math.min((t - AUTO_LEAD) / (1 - AUTO_LEAD), 1)) * 200;
+    const i = Math.min(199, Math.floor(u));
+    return AUTO_TABLE[i] + (AUTO_TABLE[i + 1] - AUTO_TABLE[i]) * (u - i);
 };
 const ARROW_SLOW = 1.5, ARROW_MS = 1200;
 const arrowSpam = { page: 0, flips: [], until: 0, spin: 0, spinV: 0, turn: null, dock: 0 };
@@ -1770,6 +2075,7 @@ const gov = {
     record(now, rawMs) {
         if (!state.introStarted || document.hidden || rawMs <= 0 || rawMs > 250) return;
         if (!warm.done || (state.autoActive && !state.autoDone)) return;
+        if (swap.on || dust.list.length > 1200) return;
         if (now - pageStart < 1400) return;
 
         if (rawMs >= 6.0 && rawMs < this.minMs * 1.05) {
@@ -2430,9 +2736,9 @@ function tick(now) {
 
     if (state.introStarted) {
 
-        const rate = Math.max(warm.done ? 0.25 : 0, 1 - introP) / 2;
+        const rate = warm.done ? 1 / 1.9 : Math.min(1 / 1.9, Math.max(0.05, 0.8 - introP) * 0.9);
         introP = Math.min(1, introP + Math.min(dt, 0.034) * rate);
-        if (!state.autoActive && !state.autoDone && warm.done && introP >= 0.68) {
+        if (!state.autoActive && !state.autoDone && warm.done && introP >= 0.6) {
             state.autoActive = true;
             state.autoStart = now;
         }
@@ -2443,7 +2749,7 @@ function tick(now) {
 
     if (state.autoActive && !state.autoDone) {
         const progress = state.introStarted ? Math.min(AUTO_LEAD + Math.max(now - state.autoStart, 0) / SCROLL_DURATION, 1) : 0;
-        const u = Math.max(0, Math.min((now - state.autoStart + AUTO_LEAD * SCROLL_DURATION - (SCROLL_DURATION - 1000)) / 1700, 1));
+        const u = Math.max(0, Math.min((now - state.autoStart + AUTO_LEAD * SCROLL_DURATION - (SCROLL_DURATION - 750)) / 1700, 1));
 
         if (!reduceMotion) introBounce = u * u * Math.pow(1 - u, 3) / 0.03456;
         virtualScrollY = cachedTargetY * (autoCurve(progress) + introBounce * 0.03);
@@ -2470,7 +2776,7 @@ function tick(now) {
 
     setStyle(vignetteOverlay, 'opacity', 'vigOp', (1.0 - smoothScrollP * 0.78).toFixed(3));
 
-    const introTextY = Math.pow(1 - introP, 1.5) * 52;
+    const introTextY = (1 - (0.85 * introP * introP * (3 - 2 * introP) + 0.15 * introP)) * 52;
     const introTextBlur = (1 - introEase) * 10;
     const introArrowY = (1 - introEase) * 26;
     const introArrowBlur = (1 - introEase) * 7;
@@ -2582,7 +2888,9 @@ function tick(now) {
     const sy2 = scale2 * tiltScale * (1 + (pager.speed * 0.075 + pager.over * 0.45) * low + (state.autoDone ? 0 : introBounce * 0.035 * low));
     const sx2 = scale2 * (1 + Math.abs(tiltDeg) * 0.0018);
     stepSway(dt);
-    const tiltTransform = `perspective(900px) rotateX(${(tiltDeg + sway.y * 1.7).toFixed(3)}deg) rotateY(${(sway.x * 2.25).toFixed(3)}deg) translate3d(0,${(tiltDeg * 0.35).toFixed(2)}px,0) scale3d(${sx2.toFixed(4)},${sy2.toFixed(4)},1)`;
+    stepSwap(dt);
+    stepDust(dt);
+    const tiltTransform = `perspective(900px) rotateX(${(tiltDeg + sway.y * 1.7).toFixed(3)}deg) rotateY(${(sway.x * 2.25 + swap.lean).toFixed(3)}deg) translate3d(0,${(tiltDeg * 0.35).toFixed(2)}px,0) scale3d(${sx2.toFixed(4)},${sy2.toFixed(4)},1)`;
     setStyle(linksText, 'filter', 'lFilter', withFlash(fmtBlur(blur2, p2), linksText));
     setStyle(linksText, 'transform', 'lTrans', tiltTransform);
     setStyle(linksText, 'opacity', 'lOp', p2.toFixed(4));
@@ -2619,7 +2927,7 @@ function tick(now) {
         sweep = t * t * t * (t * (t * 6 - 15) + 10);
         sweepDone = t >= 1;
     }
-    if (gov.steps < 4) {
+    if (gov.steps < 4 && !swap.on) {
         if (Math.abs(glintTarget - glintX) > 0.05) glintX += (glintTarget - glintX) * (1 - Math.exp(-dt * 4));
         const wrapped = ((glintX % 100) + 100) % 100;
         const pos = GLINT_FROM + (wrapped - GLINT_FROM) * sweep;
@@ -2817,8 +3125,127 @@ startLoop();
         return runs;
     };
 
+    let frost = null, pixels = null, dots = 0, age = 0, span = 0, busy = false;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function resetFrost() {
+        dots = age = 0;
+        growing = [];
+        span = 10 + Math.random() * 20;
+        if (frost) frost.getContext('2d').clearRect(0, 0, frost.width, frost.height);
+    }
+    function prepareFrost(img) {
+        if (frost) frost.remove();
+        frost = document.createElement('canvas');
+        frost.className = 'ny-deco';
+        frost.width = 295;
+        frost.height = 210;
+        frost.style.cssText = img.style.cssText;
+        title.appendChild(frost);
+        const probe = document.createElement('canvas');
+        probe.width = 295;
+        probe.height = 210;
+        const g = probe.getContext('2d', { willReadFrequently: true });
+        g.drawImage(img, 0, 0, 295, 210);
+        try {
+            const data = g.getImageData(0, 0, 295, 210).data;
+            pixels = [];
+            for (let x = 0; x < 295; x += 2) {
+                let top = -1;
+                for (let y = 0; y < 210; y += 2) {
+                    if (data[(y * 295 + x) * 4 + 3] < 200) continue;
+                    if (top < 0) top = y;
+                    pixels.push({ x, y, depth: y - top, key: (y - top) / 110 + Math.random() * 0.55 });
+                }
+            }
+            pixels.sort((a, b) => a.key - b.key);
+        } catch (e) {
+            pixels = null;
+        }
+        resetFrost();
+    }
+    const FADE_STEPS = 28;
+    const flake = document.createElement('canvas');
+    flake.width = flake.height = 32;
+    const fg = flake.getContext('2d');
+    const glow = fg.createRadialGradient(16, 16, 0, 16, 16, 16);
+    glow.addColorStop(0, 'rgba(240,246,255,1)');
+    glow.addColorStop(0.55, 'rgba(232,241,255,0.7)');
+    glow.addColorStop(1, 'rgba(225,237,255,0)');
+    fg.fillStyle = glow;
+    fg.fillRect(0, 0, 32, 32);
+    let growing = [];
+    const ease = t => t * t * (3 - 2 * t);
+    function addSnow(count) {
+        for (; dots < count; dots++) {
+            const p = pixels[(dots * 7 + (Math.random() * 40 | 0)) % Math.max(1, Math.min(pixels.length, count * 3))];
+            if (!p) continue;
+            growing.push({ x: p.x + Math.random() * 2 - 1, y: p.y + Math.random() * 2 - 1.5,
+                r: 1.8 + Math.random() * 2.4, a: 0.18 + Math.random() * 0.24, k: 0 });
+        }
+        const g = frost.getContext('2d');
+        growing = growing.filter(d => {
+            const before = d.a * ease(d.k / FADE_STEPS);
+            d.k++;
+            const after = d.a * ease(d.k / FADE_STEPS);
+            g.globalAlpha = (after - before) / (1 - before);
+            g.drawImage(flake, d.x - d.r, d.y - d.r, d.r * 2, d.r * 2);
+            return d.k < FADE_STEPS;
+        });
+        g.globalAlpha = 1;
+    }
+    function crumbleHat() {
+        const all = document.createElement('canvas');
+        all.width = 295;
+        all.height = 210;
+        const g = all.getContext('2d', { willReadFrequently: true });
+        g.drawImage(hatImg, 0, 0, 295, 210);
+        g.drawImage(frost, 0, 0);
+        const data = g.getImageData(0, 0, 295, 210).data;
+        const box = hatImg.getBoundingClientRect();
+        for (let y = 0; y < 210; y += 4) {
+            for (let x = 0; x < 295; x += 4) {
+                const i = (y * 295 + x) * 4;
+                if (data[i + 3] < 120) continue;
+                window.hzzzDust(box.left + (x + Math.random() * 3) / 295 * box.width,
+                    box.top + (y + Math.random() * 3) / 210 * box.height,
+                    `rgb(${data[i]},${data[i + 1]},${data[i + 2]})`, 0.95);
+            }
+        }
+        busy = true;
+        const img = hatImg, snowCover = frost;
+        for (const el of [img, snowCover]) {
+            el.style.transition = 'none';
+            el.style.opacity = '0';
+            el.style.filter = 'blur(10px)';
+        }
+        setTimeout(() => {
+            resetFrost();
+            for (const el of [img, snowCover]) {
+                el.style.transition = 'opacity 1.6s ease, filter 1.6s ease';
+                el.style.opacity = '1';
+                el.style.filter = 'blur(0px)';
+            }
+            setTimeout(() => { busy = false; }, 1600);
+        }, 900);
+    }
+    if (!calm) {
+        setInterval(() => {
+            if (!window.hzzzFirst || busy || document.hidden || !pixels || !hatImg || !frost) return;
+            const box = hatImg.getBoundingClientRect();
+            if (parseFloat(title.style.opacity || '1') < 0.9 || box.bottom < 0 || box.top > window.innerHeight) return;
+            age += 0.1;
+            const p = Math.min(1, age / span);
+            addSnow(Math.floor(1400 * Math.pow(p, 1.25)));
+            if (p >= 1 && !growing.length) crumbleHat();
+        }, 100);
+    }
+
     function build() {
         if (hatImg) hatImg.remove();
+        if (frost) frost.remove();
+        frost = pixels = null;
+        busy = false;
         hatImg = null;
         const node = title.firstChild;
         const css = getComputedStyle(title);
@@ -2865,6 +3292,8 @@ startLoop();
             hatImg = new Image();
             hatImg.className = 'ny-deco';
             hatImg.alt = '';
+            const made = hatImg;
+            hatImg.onload = () => { if (made === hatImg) prepareFrost(made); };
             hatImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(hatSvg);
             hatImg.style.left = (hat.x - 55 * hat.u) + 'px';
             hatImg.style.top = (hat.y - 135 * hat.u) + 'px';
